@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubnetMonkey — IPv6 Subnet Calculator</title>
+  <meta name="description" content="Free IPv6 subnet calculator. Expand, compress, and analyze any IPv6 address and prefix. Network address, host range, address type and more. No ads, no accounts." />
+  <link rel="canonical" href="https://subnetmonkey.com/ipv6.html" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:site_name"   content="SubnetMonkey" />
+  <meta property="og:url"         content="https://subnetmonkey.com/ipv6.html" />
+  <meta property="og:title"       content="SubnetMonkey — IPv6 Subnet Calculator" />
+  <meta property="og:description" content="Free IPv6 subnet calculator. Expand, compress, and analyze any IPv6 address and prefix. No ads, no accounts." />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary" />
+  <meta name="twitter:title"       content="SubnetMonkey — IPv6 Subnet Calculator" />
+  <meta name="twitter:description" content="Free IPv6 subnet calculator. Expand, compress, and analyze any IPv6 address and prefix. No ads, no accounts." />
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SubnetMonkey IPv6 Calculator",
+    "url": "https://subnetmonkey.com/ipv6.html",
+    "description": "Free IPv6 subnet calculator. Expand, compress, and analyze any IPv6 address and prefix.",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <script>
+    (function(){
+      var s = localStorage.getItem('sm-theme');
+      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+
+    /* ── Results Grid ── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .cell {
+      background: var(--surface);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cell.full { grid-column: span 2; }
+    .cell-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .cell-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .cell-val.accent { color: var(--accent); }
+    .cell-val.yellow { color: var(--yellow); }
+    .cell-val.blue   { color: var(--blue); }
+    .cell-val.sub    { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+    .cell-val.large  { font-size: 16px; }
+
+    .pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      margin-top: 4px;
+    }
+    .pill.global    { background: #1a3a2e; color: var(--accent); border: 1px solid #3af2c033; }
+    .pill.private   { background: #1a2a3a; color: var(--blue);   border: 1px solid #60a5fa33; }
+    .pill.link      { background: #2a2a1a; color: var(--yellow); border: 1px solid #f7c94833; }
+    .pill.special   { background: #2a1a2a; color: #c084fc;       border: 1px solid #c084fc33; }
+    .pill.multicast { background: #2a1a1a; color: #f87171;       border: 1px solid #f8717133; }
+
+    .copy-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--dim);
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 2px 4px;
+      margin-top: 2px;
+      transition: color 0.15s;
+      align-self: flex-start;
+      letter-spacing: 1px;
+    }
+    .copy-btn:hover  { color: var(--accent); }
+    .copy-btn.copied { color: var(--accent); }
+
+    /* ── Groups display ── */
+    .groups-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+    .groups-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: nowrap;
+    }
+    .groups-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--dim);
+      width: 80px;
+      flex-shrink: 0;
+    }
+    .groups-wrap {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+    }
+    .grp {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      min-width: 52px;
+      text-align: center;
+    }
+    .grp.net  { color: var(--accent); border-color: #3af2c033; background: #3af2c008; }
+    .grp.host { color: var(--yellow); border-color: #f7c94833; background: #f7c94808; }
+    .grp.zero { color: var(--deep-dim); border-color: var(--border); }
+    .grp-sep  {
+      color: var(--border);
+      font-family: var(--mono);
+      font-size: 18px;
+      line-height: 1;
+      padding: 0 1px;
+    }
+    .groups-legend {
+      display: flex;
+      gap: 18px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .groups-legend-item {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Subnet breakdown table ── */
+    .subnet-table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    thead tr { background: #060809; border-bottom: 2px solid var(--accent); }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    td { padding: 8px 14px; color: var(--muted); border-bottom: 1px solid var(--border); word-break: break-all; }
+    tr:hover td { background: #0d1015; color: var(--text); }
+    td.net { color: var(--text); }
+    td.bc  { color: var(--yellow); }
+
+    /* ── Light theme extras ── */
+    [data-theme="light"] thead tr    { background: #f8fafc; }
+    [data-theme="light"] tr:hover td { background: #e8f0f8; color: var(--text); }
+    [data-theme="light"] .grp.net    { background: #d0f5ec; }
+    [data-theme="light"] .grp.host   { background: #fef9e7; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .results-grid { grid-template-columns: 1fr; }
+      .cell.full    { grid-column: span 1; }
+      .groups-row   { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <a href="/" class="mascot-wrap">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="90" height="99">
+          <defs>
+            <filter id="neon-teal" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="neon-yellow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="neon-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <radialGradient id="face-grad" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#2a1f1a"/><stop offset="100%" stop-color="#1a1210"/></radialGradient>
+            <radialGradient id="ear-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#3d2820"/><stop offset="100%" stop-color="#1a1210"/></radialGradient>
+            <radialGradient id="muzzle-grad" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#3a2820"/><stop offset="100%" stop-color="#221810"/></radialGradient>
+            <linearGradient id="lens-l" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/><stop offset="100%" stop-color="#051510" stop-opacity="0.98"/></linearGradient>
+            <linearGradient id="lens-r" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/><stop offset="100%" stop-color="#051510" stop-opacity="0.98"/></linearGradient>
+          </defs>
+          <circle cx="100" cy="110" r="95" fill="#0a0c0f" stroke="#3af2c0" stroke-width="1.5" opacity="0.4"/>
+          <circle cx="100" cy="110" r="95" fill="none" stroke="#3af2c0" stroke-width="0.5" opacity="0.8" filter="url(#neon-teal)"/>
+          <ellipse cx="44" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="100" rx="58" ry="56" fill="url(#face-grad)" stroke="#3af2c0" stroke-width="1.5" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="52" rx="38" ry="18" fill="#1e1410" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <line x1="100" y1="34" x2="100" y2="20" stroke="#3af2c0" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="85"  y1="37" x2="80"  y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="115" y1="37" x2="120" y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="72"  y1="44" x2="64"  y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="128" y1="44" x2="136" y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <ellipse cx="100" cy="128" rx="30" ry="24" fill="url(#muzzle-grad)" stroke="#3af2c0" stroke-width="1" opacity="0.9" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="118" rx="10" ry="7" fill="#1a1010" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <ellipse cx="96"  cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <ellipse cx="104" cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <path d="M 84 133 Q 100 148 116 133" fill="none" stroke="#3af2c0" stroke-width="2" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <rect x="93"  y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <rect x="101" y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <path d="M 90 94 Q 100 91 110 94" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <path d="M 62 90 Q 58 96 60 103 Q 64 114 78 114 Q 92 114 94 103 Q 96 93 90 88 Q 84 84 76 84 Q 67 84 62 90 Z" fill="url(#lens-l)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <path d="M 138 90 Q 142 96 140 103 Q 136 114 122 114 Q 108 114 106 103 Q 104 93 110 88 Q 116 84 124 84 Q 133 84 138 90 Z" fill="url(#lens-r)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <path d="M 67 90 Q 64 94 65 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 113 90 Q 110 94 111 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <line x1="62"  y1="94" x2="44"  y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <line x1="138" y1="94" x2="156" y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <line x1="58" y1="108" x2="68" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="58" y1="108" x2="58" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="58" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="68" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="58" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <line x1="142" y1="108" x2="132" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="142" y1="108" x2="142" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="142" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="132" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="142" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <path d="M 55 175 Q 45 160 48 148 Q 52 138 65 135 Q 80 130 100 130 Q 120 130 135 135 Q 148 138 152 148 Q 155 160 145 175 Z" fill="#12181f" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <path d="M 78 155 Q 100 160 122 155 Q 122 168 100 170 Q 78 168 78 155 Z" fill="#0a0c0f" stroke="#3af2c0" stroke-width="0.8" opacity="0.7"/>
+        </svg>
+      </a>
+
+      <div class="header-text">
+        <a href="/" class="brand-name">
+          <span class="brand-subnet">Subnet</span><span class="brand-monkey">Monkey</span>
+        </a>
+        <div class="brand-tagline">IPv6 Subnet Calculator &nbsp;·&nbsp; No ads. No accounts.</div>
+        <div class="header-nav">
+          <span class="nav-badge">128-bit</span>
+          <a href="/" class="nav-link">⌖ IPv4 Calculator</a>
+          <a href="/myip.html" class="nav-link">⌖ What Is My IP</a>
+          <a href="/divider.html" class="nav-link">÷ Divide Network</a>
+        </div>
+      </div>
+      <div class="theme-toggle-wrap">
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="input-row">
+      <div class="field">
+        <label for="ip-input">IPv6 Address</label>
+        <input id="ip-input" type="text" value="2001:db8:85a3::8a2e:370:7334" placeholder="e.g. 2001:db8::/32" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field" style="max-width:260px">
+        <label for="prefix-input">Prefix Length</label>
+        <div class="select-wrap">
+          <select id="prefix-input"></select>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint-line">→ Enter an IPv6 address to begin</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results"></div>
+
+  <!-- SEO Content -->
+  <div class="card" style="margin-top: 32px;">
+
+    <div style="margin-bottom: 32px;">
+      <div class="section-title">IPv6 Address Format</div>
+      <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 14px;">
+        An IPv6 address is 128 bits long, written as eight groups of four hexadecimal digits separated by colons. For example: <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">2001:0db8:85a3:0000:0000:8a2e:0370:7334</span>. Two shorthand rules apply: leading zeros within any group can be dropped, and one consecutive sequence of all-zero groups can be replaced with <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">::</span>. That address compresses to <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">2001:db8:85a3::8a2e:370:7334</span>.
+      </p>
+      <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+        Prefix lengths work exactly like CIDR in IPv4 — a slash followed by a number from 0 to 128. A <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">/64</span> is the standard subnet size for end-user networks. The first 64 bits identify the network; the last 64 bits identify the host within that network.
+      </p>
+    </div>
+
+    <div style="margin-bottom: 32px;">
+      <div class="section-title">Common Prefix Sizes</div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Prefix</th>
+              <th>Total Addresses</th>
+              <th>Typical Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="net">/32</td><td>~79 octillion</td><td>ISP allocation</td></tr>
+            <tr><td class="net">/48</td><td>~1.2 quadrillion</td><td>Customer site / enterprise</td></tr>
+            <tr><td class="net">/56</td><td>~4.7 trillion</td><td>Residential ISP assignment</td></tr>
+            <tr><td class="net">/64</td><td>~18.4 quintillion</td><td>Standard LAN subnet</td></tr>
+            <tr><td class="net">/128</td><td>1</td><td>Single host / loopback</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 32px;">
+      <div class="section-title">Address Types</div>
+      <div style="display: grid; gap: 12px;">
+        <div style="border-left: 2px solid var(--accent); padding-left: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;">Global Unicast <span style="font-family:var(--mono); font-size:11px; color:var(--accent);">2000::/3</span></div>
+          <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Publicly routable addresses, equivalent to public IPv4. Starts with 2 or 3 in the first hex digit.</p>
+        </div>
+        <div style="border-left: 2px solid var(--yellow); padding-left: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;">Link-Local <span style="font-family:var(--mono); font-size:11px; color:var(--yellow);">fe80::/10</span></div>
+          <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Auto-configured on every IPv6 interface. Only valid on the local link, never routed. Equivalent to 169.254.x.x in IPv4.</p>
+        </div>
+        <div style="border-left: 2px solid var(--blue); padding-left: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;">Unique Local <span style="font-family:var(--mono); font-size:11px; color:var(--blue);">fc00::/7</span></div>
+          <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Private addresses for internal use, not routable on the internet. Roughly equivalent to RFC1918 (10.x, 172.16.x, 192.168.x) in IPv4.</p>
+        </div>
+        <div style="border-left: 2px solid #f87171; padding-left: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;">Multicast <span style="font-family:var(--mono); font-size:11px; color:#f87171;">ff00::/8</span></div>
+          <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">One-to-many addressing. IPv6 has no broadcast — multicast replaces it for neighbor discovery and other protocols.</p>
+        </div>
+        <div style="border-left: 2px solid #c084fc; padding-left: 16px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;">Loopback <span style="font-family:var(--mono); font-size:11px; color:#c084fc;">::1/128</span></div>
+          <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Equivalent to 127.0.0.1 in IPv4. A single address used for local loopback testing.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Why IPv6 Subnetting Is Different</div>
+      <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 14px;">
+        In IPv4, subnetting is largely about conserving address space. A /30 gives you 2 usable hosts because addresses are scarce. In IPv6 that constraint disappears entirely. A single /64 contains 18.4 quintillion addresses -- more than enough for every device on earth with room to spare.
+      </p>
+      <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+        IPv6 subnetting is about structure and routing, not conservation. The convention is to use /64 for every end-user subnet without exception, and to plan your prefix hierarchy (/32 to ISP, /48 to site, /56 to building, /64 to VLAN) so that routing stays clean and summarizable at each level.
+      </p>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>subnetmonkey.com &nbsp;·&nbsp; runs entirely in your browser &nbsp;·&nbsp; no data collected</footer>
+
+<script>
+// ─── IPv6 Math (BigInt) ───────────────────────────────────────────────────────
+
+// Expand a compressed IPv6 address to full 8-group form
+function expandIPv6(addr) {
+  addr = addr.trim().toLowerCase();
+
+  // Strip any prefix notation if entered in the address field
+  if (addr.includes('/')) addr = addr.split('/')[0].trim();
+
+  // Handle :: expansion
+  if (addr.includes('::')) {
+    const halves = addr.split('::');
+    const left   = halves[0] ? halves[0].split(':') : [];
+    const right  = halves[1] ? halves[1].split(':') : [];
+    const missing = 8 - left.length - right.length;
+    const middle = Array(missing).fill('0000');
+    const groups = [...left, ...middle, ...right];
+    if (groups.length !== 8) return null;
+    return groups.map(g => g.padStart(4, '0'));
+  }
+
+  const groups = addr.split(':');
+  if (groups.length !== 8) return null;
+  if (groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map(g => g.padStart(4, '0'));
+}
+
+// Convert expanded groups to a BigInt
+function groupsToBigInt(groups) {
+  return BigInt('0x' + groups.join(''));
+}
+
+// Convert BigInt back to expanded groups array
+function bigIntToGroups(n) {
+  const hex = n.toString(16).padStart(32, '0');
+  const groups = [];
+  for (let i = 0; i < 8; i++) {
+    groups.push(hex.slice(i * 4, i * 4 + 4));
+  }
+  return groups;
+}
+
+// Compress groups to shortest valid IPv6 notation
+function compressIPv6(groups) {
+  // Find the longest run of consecutive all-zero groups
+  let bestStart = -1, bestLen = 0;
+  let curStart  = -1, curLen  = 0;
+  groups.forEach((g, i) => {
+    if (parseInt(g, 16) === 0) {
+      if (curStart === -1) { curStart = i; curLen = 1; }
+      else curLen++;
+      if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; }
+    } else {
+      curStart = -1; curLen = 0;
+    }
+  });
+
+  let result;
+  if (bestLen >= 2) {
+    const left  = groups.slice(0, bestStart).map(g => parseInt(g, 16).toString(16));
+    const right = groups.slice(bestStart + bestLen).map(g => parseInt(g, 16).toString(16));
+    const l = left.join(':');
+    const r = right.join(':');
+    result = (l && r) ? `${l}::${r}` : l ? `${l}::` : r ? `::${r}` : '::';
+  } else {
+    result = groups.map(g => parseInt(g, 16).toString(16)).join(':');
+  }
+  return result;
+}
+
+// Format a very large BigInt for display
+function formatBigCount(n) {
+  if (n === 1n) return '1';
+  const s = n.toString();
+  if (s.length <= 6) return Number(n).toLocaleString();
+  // Use powers of 10 labeling for large numbers
+  const pow = s.length - 1;
+  const labels = {
+    6:'million',9:'billion',12:'trillion',15:'quadrillion',
+    18:'quintillion',21:'sextillion',24:'septillion',27:'octillion'
+  };
+  const label = labels[pow] || `10^${pow}`;
+  const lead  = (Number(n) / Math.pow(10, pow)).toFixed(2);
+  return `${lead} ${label}  (2^${Math.round(Math.log2(Number(n)))})`;
+}
+
+// Detect address type
+function detectType(groups) {
+  const first = parseInt(groups[0], 16);
+  const full  = groups.join('');
+
+  if (full === '00000000000000000000000000000001') return { label: 'Loopback', cls: 'special' };
+  if (full === '00000000000000000000000000000000') return { label: 'Unspecified', cls: 'special' };
+  if ((first & 0xff00) === 0xff00) return { label: 'Multicast', cls: 'multicast' };
+  if ((first & 0xffc0) === 0xfe80) return { label: 'Link-Local', cls: 'link' };
+  if ((first & 0xfe00) === 0xfc00) return { label: 'Unique Local', cls: 'private' };
+  if ((first & 0xe000) === 0x2000) return { label: 'Global Unicast', cls: 'global' };
+  return { label: 'Reserved', cls: 'special' };
+}
+
+// Main calculate function
+function calculate(addrStr, prefix) {
+  const groups = expandIPv6(addrStr);
+  if (!groups) return null;
+  prefix = parseInt(prefix);
+  if (isNaN(prefix) || prefix < 0 || prefix > 128) return null;
+
+  const addrInt = groupsToBigInt(groups);
+
+  // Build mask as BigInt
+  const mask = prefix === 0
+    ? 0n
+    : ((1n << BigInt(128)) - 1n) - ((1n << BigInt(128 - prefix)) - 1n);
+
+  const networkInt = addrInt & mask;
+  const hostMask   = (1n << BigInt(128 - prefix)) - 1n;
+  const lastInt    = networkInt | hostMask;
+  const firstInt   = prefix === 128 ? networkInt : networkInt + 1n;
+  const lastHost   = prefix === 128 ? networkInt : lastInt - 1n;
+  const totalAddrs = 1n << BigInt(128 - prefix);
+
+  const networkGroups = bigIntToGroups(networkInt);
+  const lastGroups    = bigIntToGroups(lastInt);
+  const firstGroups   = bigIntToGroups(firstInt);
+  const lastHostGrps  = bigIntToGroups(lastHost);
+  const type          = detectType(groups);
+
+  return {
+    input:       addrStr.trim(),
+    expanded:    groups.join(':'),
+    compressed:  compressIPv6(groups),
+    groups,
+    prefix,
+    mask,
+    networkInt,
+    networkExpanded:   networkGroups.join(':'),
+    networkCompressed: compressIPv6(networkGroups),
+    networkGroups,
+    firstHost:   compressIPv6(firstGroups),
+    lastHost:    compressIPv6(lastHostGrps),
+    lastGroups,
+    lastCompressed: compressIPv6(lastGroups),
+    totalAddrs,
+    type,
+  };
+}
+
+// ─── Build groups visualiser ──────────────────────────────────────────────────
+
+function buildGroupsVis(r) {
+  const rows = [
+    { label: 'Address',  groups: r.groups },
+    { label: 'Network',  groups: r.networkGroups },
+    { label: 'Last Addr', groups: r.lastGroups },
+  ];
+
+  const html = rows.map(row => {
+    const grps = row.groups.map((g, i) => {
+      const bitStart = i * 16;
+      const bitEnd   = bitStart + 16;
+      let cls;
+      if (bitEnd <= r.prefix) cls = 'net';
+      else if (bitStart >= r.prefix) cls = parseInt(g, 16) === 0 ? 'zero' : 'host';
+      else cls = 'net'; // split group -- color as network
+      return `<span class="grp ${cls}">${parseInt(g,16).toString(16).padStart(4,'0')}</span>`;
+    });
+
+    const withSeps = [];
+    grps.forEach((g, i) => {
+      withSeps.push(g);
+      if (i < 7) withSeps.push(`<span class="grp-sep">:</span>`);
+    });
+
+    return `
+      <div class="groups-row">
+        <span class="groups-label">${row.label}</span>
+        <div class="groups-wrap">${withSeps.join('')}</div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="groups-card">
+      <div class="collapse-header" onclick="toggleCollapse('groups-body','groups-chev')">
+        <span class="collapse-title">Address Groups</span>
+        <span class="collapse-chevron open" id="groups-chev">▲ hide</span>
+      </div>
+      <div class="collapse-body open" id="groups-body">
+        <div class="inner">
+          ${html}
+          <div class="groups-legend">
+            <span class="groups-legend-item" style="color:var(--accent)">■ network bits (/${r.prefix})</span>
+            <span class="groups-legend-item" style="color:var(--yellow)">■ host bits (${128 - r.prefix})</span>
+            <span class="groups-legend-item" style="color:var(--deep-dim)">■ zero</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Subnet breakdown (for prefixes /48 and shorter) ─────────────────────────
+
+function buildSubnetBreakdown(r) {
+  // Only show for prefixes where we can enumerate a reasonable number of /64s
+  if (r.prefix > 56 || r.prefix < 32) return '';
+
+  const subPrefix = r.prefix <= 48 ? 48 : 56;
+  const count = 1n << BigInt(subPrefix - r.prefix);
+  if (count > 256n) return '';
+
+  const label = `/${subPrefix} subnets`;
+  const rows  = [];
+  for (let i = 0n; i < count; i++) {
+    const subNet = r.networkInt + (i << BigInt(128 - subPrefix));
+    const subGrp = bigIntToGroups(subNet);
+    rows.push(`<tr>
+      <td class="net">${compressIPv6(subGrp)}/${subPrefix}</td>
+      <td>${compressIPv6(subGrp).replace(/:[^:]*$/, '::1')}</td>
+      <td class="bc">${compressIPv6(bigIntToGroups(subNet + ((1n << BigInt(128 - subPrefix)) - 1n)))}</td>
+    </tr>`);
+  }
+
+  return `
+    <div class="card">
+      <div class="collapse-header" onclick="toggleCollapse('subnet-body','subnet-chev')">
+        <span class="collapse-title">${label} <span style="color:var(--dim);font-weight:300;letter-spacing:0">(${rows.length})</span></span>
+        <span class="collapse-chevron" id="subnet-chev">▼ show</span>
+      </div>
+      <div class="collapse-body" id="subnet-body">
+        <div class="inner">
+          <div class="subnet-table-wrap">
+            <table>
+              <thead><tr><th>Network / CIDR</th><th>First Host</th><th>Last Address</th></tr></thead>
+              <tbody>${rows.join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+
+function render() {
+  const addrStr = document.getElementById('ip-input').value.trim();
+  const prefix  = document.getElementById('prefix-input').value;
+  const hint    = document.getElementById('hint-line');
+  const out     = document.getElementById('results');
+  const ipEl    = document.getElementById('ip-input');
+
+  if (!addrStr) {
+    ipEl.classList.remove('error');
+    hint.textContent = '→ Enter an IPv6 address to begin';
+    hint.className   = 'hint';
+    out.innerHTML    = `<div class="empty"><div class="empty-glyph">⌬</div><div>Enter a valid IPv6 address above</div></div>`;
+    return;
+  }
+
+  const r = calculate(addrStr, prefix);
+
+  if (!r) {
+    ipEl.classList.add('error');
+    hint.textContent = '✗  Invalid IPv6 address';
+    hint.className   = 'hint';
+    out.innerHTML    = `<div class="empty"><div class="empty-glyph">⌬</div><div>Enter a valid IPv6 address above</div></div>`;
+    return;
+  }
+
+  ipEl.classList.remove('error');
+  hint.textContent = `→  ${r.compressed}/${r.prefix}`;
+  hint.className   = 'hint ok';
+
+  const cell = (label, val, cls='', sub='', showCopy=false) => `
+    <div class="cell">
+      <div class="cell-label">${label}</div>
+      <div class="cell-val ${cls}">${val}</div>
+      ${sub ? `<div class="cell-val sub">${sub}</div>` : ''}
+      ${showCopy ? `<button class="copy-btn" onclick="copyValue(this,'${val.replace(/'/g,"\\'")}')">COPY</button>` : ''}
+    </div>`;
+
+  const cellFull = (label, val, cls='', sub='') => `
+    <div class="cell full">
+      <div class="cell-label">${label}</div>
+      <div class="cell-val ${cls}">${val}</div>
+      ${sub ? `<div class="cell-val sub">${sub}</div>` : ''}
+    </div>`;
+
+  const grid = `
+    <div class="results-grid">
+      ${cell('Compressed',  r.compressed,  'accent', '', true)}
+      ${cell('Address Type', r.type.label,  '',
+        `<span class="pill ${r.type.cls}">${r.type.label}</span>`)}
+      ${cellFull('Expanded (Full)',  r.expanded, 'sub', '')}
+      ${cell('Prefix Length',   '/'+r.prefix,  'accent large')}
+      ${cell('Total Addresses', formatBigCount(r.totalAddrs), 'yellow')}
+      ${cell('Network Address', r.networkCompressed, 'accent', r.networkExpanded, true)}
+      ${cell('Last Address',    r.lastCompressed,    'yellow', '', true)}
+      ${cellFull('Usable Host Range',
+        `${r.firstHost} <span style="color:var(--dim)">→</span> ${r.lastHost}`,
+        'sub')}
+    </div>`;
+
+  out.innerHTML = grid + buildGroupsVis(r) + buildSubnetBreakdown(r);
+  pushState();
+}
+
+// ─── Collapsible ─────────────────────────────────────────────────────────────
+
+function toggleCollapse(bodyId, chevId) {
+  const body = document.getElementById(bodyId);
+  const chev = document.getElementById(chevId);
+  if (!body || !chev) return;
+  const isOpen = body.classList.toggle('open');
+  chev.classList.toggle('open', isOpen);
+  chev.textContent = isOpen ? '▲ hide' : '▼ show';
+}
+
+// ─── Copy ─────────────────────────────────────────────────────────────────────
+
+function copyValue(btn, val) {
+  navigator.clipboard.writeText(val).then(() => {
+    btn.textContent = 'COPIED';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1400);
+  });
+}
+
+// ─── Prefix dropdown ──────────────────────────────────────────────────────────
+
+const sel = document.getElementById('prefix-input');
+for (let i = 0; i <= 128; i++) {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = `/${i}`;
+  if (i === 64) opt.selected = true;
+  sel.appendChild(opt);
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+
+document.getElementById('ip-input').addEventListener('input', render);
+document.getElementById('prefix-input').addEventListener('change', render);
+
+// ─── URL state ────────────────────────────────────────────────────────────────
+
+function pushState() {
+  const ip  = document.getElementById('ip-input').value.trim();
+  const pfx = document.getElementById('prefix-input').value;
+  if (expandIPv6(ip)) {
+    history.replaceState(null, '', `${location.pathname}?ip=${encodeURIComponent(ip)}&prefix=${pfx}`);
+  }
+}
+
+(function loadFromUrl() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('ip'))     document.getElementById('ip-input').value = p.get('ip');
+  if (p.get('prefix')) document.getElementById('prefix-input').value = p.get('prefix');
+  render();
+})();
+
+// ─── Theme ────────────────────────────────────────────────────────────────────
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('sm-theme', next);
+  updateThemeBtn();
+}
+
+function updateThemeBtn() {
+  const btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀ Light' : '☾ Dark';
+}
+
+updateThemeBtn();
+</script>
+
+</body>
+</html>

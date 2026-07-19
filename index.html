@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubnetMonkey — IPv4 Subnet Calculator</title>
+  <meta name="description" content="Fast, clean IPv4 subnet calculator. No ads, no accounts. CIDR, wildcard, binary map and more." />
+  <link rel="canonical" href="https://subnetmonkey.com/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:site_name"   content="SubnetMonkey" />
+  <meta property="og:url"         content="https://subnetmonkey.com/" />
+  <meta property="og:title"       content="SubnetMonkey — IPv4 Subnet Calculator" />
+  <meta property="og:description" content="Fast, clean IPv4 subnet calculator. CIDR, wildcard mask, binary map, subnet enumeration. No ads, no accounts." />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary" />
+  <meta name="twitter:title"       content="SubnetMonkey — IPv4 Subnet Calculator" />
+  <meta name="twitter:description" content="Fast, clean IPv4 subnet calculator. CIDR, wildcard mask, binary map, subnet enumeration. No ads, no accounts." />
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SubnetMonkey",
+    "url": "https://subnetmonkey.com/",
+    "description": "Fast, clean IPv4 subnet calculator. CIDR, wildcard mask, binary map, subnet enumeration. No ads, no accounts.",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <script>
+    (function(){
+      var s = localStorage.getItem('sm-theme');
+      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0c0f;
+      --surface:   #0f1318;
+      --border:    #1d2830;
+      --accent:    #3af2c0;
+      --yellow:    #f7c948;
+      --blue:      #60a5fa;
+      --text:      #e8f4f8;
+      --muted:     #556978;
+      --dim:       #3a5568;
+      --deep-dim:  #2a3a48;
+      --error:     #ff4d6d;
+      --mono:      'Share Tech Mono', 'Courier New', monospace;
+      --sans:      'Barlow', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 36px 16px 60px;
+      line-height: 1.5;
+      font-size: 18px;
+    }
+
+
+    /* ── Header ── */
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      border: 1px solid #3af2c033;
+      padding: 3px 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 6px;
+      font-weight: 300;
+    }
+
+    header { margin-bottom: 36px; }
+
+    /* ── Mascot Header ── */
+    .header-inner {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .mascot-wrap {
+      flex-shrink: 0;
+      width: 110px;
+      filter: drop-shadow(0 0 18px #3af2c055);
+      transition: filter 0.3s;
+    }
+    .mascot-wrap:hover { filter: drop-shadow(0 0 28px #3af2c099); }
+    .header-text { flex: 1; }
+    .brand-name {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .brand-subnet { color: var(--accent); }
+    .brand-monkey { color: var(--yellow); }
+    .brand-tagline {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+    @media (max-width: 480px) {
+      .mascot-wrap { width: 80px; }
+      .header-inner { gap: 16px; }
+    }
+
+    /* ── Light theme overrides ── */
+    [data-theme="light"] {
+      --bg:       #f0f4f8;
+      --surface:  #ffffff;
+      --border:   #c8d8e6;
+      --accent:   #0a8c6e;
+      --yellow:   #b06808;
+      --blue:     #1d57c8;
+      --text:     #0d1b26;
+      --muted:    #486070;
+      --dim:      #6b8599;
+      --deep-dim: #94b0c4;
+      --error:    #dc2626;
+    }
+    [data-theme="light"] .field input,
+    [data-theme="light"] .field select    { background: #f8fafc; }
+    [data-theme="light"] thead tr         { background: #f8fafc; }
+    [data-theme="light"] tr:hover td      { background: #e8f0f8; color: var(--text); }
+    [data-theme="light"] .pill.private    { background: #d0f5ec; color: #0a6e57; border-color: #7ad8c0; }
+    [data-theme="light"] .pill.public     { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    [data-theme="light"] .select-wrap::after { color: var(--accent); }
+
+    /* ── Theme toggle ── */
+    .theme-toggle-wrap { flex-shrink: 0; align-self: flex-start; padding-top: 4px; }
+    .theme-toggle {
+      background: none;
+      border: 1px solid #f7c94866;
+      color: var(--yellow);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .theme-toggle:hover { border-color: var(--yellow); color: var(--text); background: var(--surface); }
+
+    /* ── Input Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .field label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select {
+      background: #060809;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+
+    /* custom select arrow */
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    .field input:focus,
+    .field select:focus { border-color: var(--accent); }
+
+    .field input.error { border-color: var(--error); color: var(--error); }
+
+    .hint {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--dim);
+      min-height: 18px;
+      transition: color 0.2s;
+    }
+    .hint.ok { color: var(--accent); }
+
+    /* ── Results Grid ── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .cell {
+      background: var(--surface);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cell.full { grid-column: span 2; }
+
+    .cell-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 600;
+    }
+
+    .cell-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .cell-val.accent  { color: var(--accent); }
+    .cell-val.yellow  { color: var(--yellow); }
+    .cell-val.blue    { color: var(--blue); }
+    .cell-val.sub     { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+    .pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      margin-top: 4px;
+    }
+    .pill.private { background: #1a3a2e; color: var(--accent); border: 1px solid #3af2c033; }
+    .pill.public  { background: #1a2a3a; color: var(--blue);   border: 1px solid #60a5fa33; }
+
+    /* copy button */
+    .copy-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--dim);
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 2px 4px;
+      margin-top: 2px;
+      transition: color 0.15s;
+      align-self: flex-start;
+      letter-spacing: 1px;
+    }
+    .copy-btn:hover { color: var(--accent); }
+    .copy-btn.copied { color: var(--accent); }
+
+    /* ── Binary Map ── */
+    .binary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    /* ── Collapsible sections ── */
+    .collapse-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 0;
+    }
+    .collapse-header:hover .collapse-title { color: var(--text); }
+    .collapse-title {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      transition: color 0.15s;
+    }
+    .collapse-chevron {
+      font-size: 11px;
+      color: var(--dim);
+      font-family: var(--mono);
+      letter-spacing: 1px;
+      transition: color 0.15s, transform 0.2s;
+      display: inline-block;
+    }
+    .collapse-header:hover .collapse-chevron { color: var(--muted); }
+    .collapse-chevron.open { transform: rotate(180deg); }
+    .collapse-body {
+      overflow: hidden;
+      transition: max-height 0.25s ease, opacity 0.2s ease;
+      max-height: 0;
+      opacity: 0;
+    }
+    .collapse-body.open {
+      max-height: 4000px;
+      opacity: 1;
+    }
+    .collapse-body .inner { padding-top: 18px; }
+
+    .bin-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .bin-row-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--dim);
+      width: 72px;
+      flex-shrink: 0;
+    }
+
+    .bin-octets {
+      display: flex;
+      gap: 4px;
+      font-family: var(--mono);
+    }
+
+    .bin-sep {
+      color: var(--border);
+      font-size: 20px;
+      line-height: 1;
+      padding: 0 1px;
+      align-self: center;
+    }
+
+    .bit {
+      width: 14px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-family: var(--mono);
+      transition: color 0.1s;
+    }
+
+    .legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .legend-item {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Subnet List ── */
+    .subnet-table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    thead tr { background: #060809; border-bottom: 2px solid var(--accent); }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    td { padding: 8px 14px; color: var(--muted); border-bottom: 1px solid var(--border); }
+
+    tr:hover td { background: #0d1015; color: var(--text); }
+
+    td.net { color: var(--text); }
+    td.bc  { color: var(--yellow); }
+
+    /* ── Empty ── */
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--deep-dim);
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    .empty-glyph { font-size: 42px; margin-bottom: 14px; opacity: 0.25; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 12px;
+      color: var(--dim);
+      font-family: var(--mono);
+      letter-spacing: 1px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 580px) {
+      .results-grid { grid-template-columns: 1fr; }
+      .cell.full    { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="mascot-wrap">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="110" height="121">
+          <defs>
+            <filter id="neon-teal" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="neon-yellow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="neon-soft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="1.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <radialGradient id="face-grad" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#2a1f1a"/><stop offset="100%" stop-color="#1a1210"/>
+            </radialGradient>
+            <radialGradient id="ear-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#3d2820"/><stop offset="100%" stop-color="#1a1210"/>
+            </radialGradient>
+            <radialGradient id="muzzle-grad" cx="50%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#3a2820"/><stop offset="100%" stop-color="#221810"/>
+            </radialGradient>
+            <linearGradient id="lens-l" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#051510" stop-opacity="0.98"/>
+            </linearGradient>
+            <linearGradient id="lens-r" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#051510" stop-opacity="0.98"/>
+            </linearGradient>
+          </defs>
+          <!-- bg ring -->
+          <circle cx="100" cy="110" r="95" fill="#0a0c0f" stroke="#3af2c0" stroke-width="1.5" opacity="0.4"/>
+          <circle cx="100" cy="110" r="95" fill="none" stroke="#3af2c0" stroke-width="0.5" opacity="0.8" filter="url(#neon-teal)"/>
+          <!-- ears -->
+          <ellipse cx="44" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <!-- head -->
+          <ellipse cx="100" cy="100" rx="58" ry="56" fill="url(#face-grad)" stroke="#3af2c0" stroke-width="1.5" filter="url(#neon-soft)"/>
+          <!-- hair bump -->
+          <ellipse cx="100" cy="52" rx="38" ry="18" fill="#1e1410" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <!-- hair spikes -->
+          <line x1="100" y1="34" x2="100" y2="20" stroke="#3af2c0" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="85"  y1="37" x2="80"  y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="115" y1="37" x2="120" y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="72"  y1="44" x2="64"  y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="128" y1="44" x2="136" y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <!-- muzzle -->
+          <ellipse cx="100" cy="128" rx="30" ry="24" fill="url(#muzzle-grad)" stroke="#3af2c0" stroke-width="1" opacity="0.9" filter="url(#neon-soft)"/>
+          <!-- nose -->
+          <ellipse cx="100" cy="118" rx="10" ry="7" fill="#1a1010" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <ellipse cx="96"  cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <ellipse cx="104" cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <!-- smile -->
+          <path d="M 84 133 Q 100 148 116 133" fill="none" stroke="#3af2c0" stroke-width="2" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <rect x="93"  y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <rect x="101" y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <!-- glasses bridge -->
+          <path d="M 90 94 Q 100 91 110 94" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <!-- left lens -->
+          <path d="M 62 90 Q 58 96 60 103 Q 64 114 78 114 Q 92 114 94 103 Q 96 93 90 88 Q 84 84 76 84 Q 67 84 62 90 Z" fill="url(#lens-l)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <!-- right lens -->
+          <path d="M 138 90 Q 142 96 140 103 Q 136 114 122 114 Q 108 114 106 103 Q 104 93 110 88 Q 116 84 124 84 Q 133 84 138 90 Z" fill="url(#lens-r)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <!-- lens reflections -->
+          <path d="M 67 90 Q 64 94 65 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 113 90 Q 110 94 111 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <!-- temple arms -->
+          <line x1="62"  y1="94" x2="44"  y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <line x1="138" y1="94" x2="156" y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <!-- cheek circuits left -->
+          <line x1="58" y1="108" x2="68" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="58" y1="108" x2="58" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="58" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="68" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="58" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <!-- cheek circuits right -->
+          <line x1="142" y1="108" x2="132" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="142" y1="108" x2="142" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="142" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="132" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="142" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <!-- body -->
+          <path d="M 55 175 Q 45 160 48 148 Q 52 138 65 135 Q 80 130 100 130 Q 120 130 135 135 Q 148 138 152 148 Q 155 160 145 175 Z" fill="#12181f" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <path d="M 78 155 Q 100 160 122 155 Q 122 168 100 170 Q 78 168 78 155 Z" fill="#0a0c0f" stroke="#3af2c0" stroke-width="0.8" opacity="0.7"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <div class="brand-name">
+          <span class="brand-subnet">Subnet</span><span class="brand-monkey">Monkey</span>
+        </div>
+        <div class="brand-tagline">IPv4 Subnet Calculator &nbsp;·&nbsp; No ads. No accounts.</div>
+        <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <span class="badge" style="margin-bottom:0">Classful &amp; CIDR</span>
+          <a href="/myip.html" style="display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);border:1px solid #f7c94833;padding:3px 10px;text-decoration:none;transition:background 0.15s,color 0.15s;background:transparent;line-height:1;" onmouseover="this.style.background='#f7c94822'" onmouseout="this.style.background='transparent'">⌖ What Is My IP</a>
+          <a href="/divider.html" id="divider-link" style="display:none;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);border:1px solid #3af2c033;padding:3px 10px;text-decoration:none;transition:background 0.15s,color 0.15s;background:transparent;line-height:1;" onmouseover="this.style.background='#3af2c011'" onmouseout="this.style.background='transparent'">÷ Divide Network</a>
+          <a href="/ipv6.html" style="display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);border:1px solid #f7c94833;padding:3px 10px;text-decoration:none;transition:background 0.15s,color 0.15s;background:transparent;line-height:1;" onmouseover="this.style.background='#f7c94822'" onmouseout="this.style.background='transparent'">⬡ IPv6</a>
+        </div>
+      </div>
+      <div class="theme-toggle-wrap">
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="input-row">
+      <div class="field">
+        <label for="ip-input">IP Address</label>
+        <input id="ip-input" type="text" value="192.168.1.100" placeholder="e.g. 10.0.0.1" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field" style="max-width:300px">
+        <label for="mask-select">Subnet Mask / Prefix</label>
+        <div class="select-wrap">
+          <select id="mask-select"></select>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint-line">→ Enter an IP address to begin</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results"></div>
+
+   <!-- begin content -->
+  <div class="card" style="margin-top: 32px;">
+
+  <!-- Section: What Is Subnetting -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">What Is Subnetting?</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 14px;">
+      Subnetting is the practice of dividing a larger IP network into smaller, more manageable segments. Rather than assigning every device a flat address from the same pool, subnetting lets you carve that space into logical groups — by department, location, function, or security zone.
+    </p>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+      Every IPv4 address is 32 bits long, written as four octets (e.g. <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">192.168.1.0</span>). A subnet mask tells the network which portion identifies the network and which identifies the host. In CIDR notation, this is written as a prefix after a slash — <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">/24</span> means the first 24 bits are the network portion, leaving 8 bits for hosts.
+    </p>
+  </div>
+
+  <!-- Section: CIDR Quick Reference Table -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">CIDR Quick Reference</div>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px;">
+        <thead>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <th style="text-align: left; padding: 10px 14px; color: var(--accent); font-weight: 600; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;">CIDR</th>
+            <th style="text-align: left; padding: 10px 14px; color: var(--accent); font-weight: 600; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;">Subnet Mask</th>
+            <th style="text-align: right; padding: 10px 14px; color: var(--accent); font-weight: 600; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;">Usable Hosts</th>
+            <th style="text-align: left; padding: 10px 14px; color: var(--accent); font-weight: 600; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;">Common Use</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/30</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.252</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">2</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Point-to-point links</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/29</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.248</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">6</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Small segments</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/28</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.240</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">14</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Small office</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/27</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.224</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">30</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Small LAN</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/26</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.192</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">62</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Medium segment</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/24</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.255.0</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">254</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Standard LAN</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/23</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.254.0</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">510</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Larger LAN</td>
+          </tr>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 14px; color: var(--yellow);">/22</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.252.0</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">1,022</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Campus segment</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 14px; color: var(--yellow);">/16</td>
+            <td style="padding: 9px 14px; color: var(--text);">255.255.0.0</td>
+            <td style="padding: 9px 14px; color: var(--text); text-align: right;">65,534</td>
+            <td style="padding: 9px 14px; color: var(--muted);">Large network / VPC</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color: var(--dim); font-family: var(--mono); font-size: 12px; margin-top: 12px;">
+      Two addresses in every subnet are always reserved: the network address (first) and the broadcast address (last). A /24 gives 256 total addresses but only 254 usable hosts.
+    </p>
+  </div>
+
+  <!-- Section: Why It Matters -->
+  <div>
+    <div class="section-title">Why Subnetting Matters</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+      Proper subnetting reduces broadcast traffic, improves security by isolating segments, simplifies routing, and makes IP address management predictable. In cloud environments like AWS VPCs or Azure VNets, getting your CIDR blocks right upfront avoids painful re-addressing later. In physical networks, subnets map cleanly to VLANs and routing boundaries.
+    </p>
+  </div>
+
+</div>
+<!-- end content -->
+</div>
+
+<footer>subnetmonkey.com &nbsp;·&nbsp; runs entirely in your browser &nbsp;·&nbsp; no data collected</footer>
+
+<script>
+// ─── Math Core ────────────────────────────────────────────────────────────────
+
+function ipToInt(ip) {
+  const p = ip.trim().split('.');
+  if (p.length !== 4) return null;
+  const n = p.map(Number);
+  if (n.some(x => isNaN(x) || x < 0 || x > 255 || String(x) !== p[n.indexOf(x)])) return null;
+  // re-check string match properly
+  for (let i = 0; i < 4; i++) {
+    if (isNaN(Number(p[i])) || Number(p[i]) < 0 || Number(p[i]) > 255) return null;
+  }
+  return ((n[0] << 24) | (n[1] << 16) | (n[2] << 8) | n[3]) >>> 0;
+}
+
+function intToIp(n) {
+  n = n >>> 0;
+  return [(n>>>24)&0xff,(n>>>16)&0xff,(n>>>8)&0xff,n&0xff].join('.');
+}
+
+function intToHex(n) {
+  return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(8,'0');
+}
+
+function cidrToMask(p) {
+  if (p === 0) return 0;
+  return (0xffffffff << (32 - p)) >>> 0;
+}
+
+function maskToCidr(mask) {
+  let n = mask >>> 0, c = 0;
+  while (n & 0x80000000) { c++; n = (n << 1) >>> 0; }
+  return c;
+}
+
+function toBinOctets(n) {
+  n = n >>> 0;
+  return [(n>>>24)&0xff,(n>>>16)&0xff,(n>>>8)&0xff,n&0xff]
+    .map(b => b.toString(2).padStart(8,'0'));
+}
+
+function getClass(firstOctet) {
+  if (firstOctet >= 1   && firstOctet <= 126) return 'A';
+  if (firstOctet === 127)                     return 'Loopback';
+  if (firstOctet >= 128 && firstOctet <= 191) return 'B';
+  if (firstOctet >= 192 && firstOctet <= 223) return 'C';
+  if (firstOctet >= 224 && firstOctet <= 239) return 'D (Multicast)';
+  return 'E (Reserved)';
+}
+
+function isPrivate(ipInt) {
+  const ranges = [
+    { net: ipToInt('10.0.0.0'),    mask: cidrToMask(8)  },
+    { net: ipToInt('172.16.0.0'),  mask: cidrToMask(12) },
+    { net: ipToInt('192.168.0.0'), mask: cidrToMask(16) },
+    { net: ipToInt('127.0.0.0'),   mask: cidrToMask(8)  },
+  ];
+  return ranges.some(r => (ipInt & r.mask) >>> 0 === r.net >>> 0);
+}
+
+function calculate(ipStr, prefix) {
+  const ipInt = ipToInt(ipStr);
+  if (ipInt === null) return null;
+  prefix = parseInt(prefix);
+  if (isNaN(prefix) || prefix < 0 || prefix > 32) return null;
+
+  const maskInt  = cidrToMask(prefix);
+  const wildcard = (~maskInt) >>> 0;
+  const network  = (ipInt & maskInt) >>> 0;
+  const bcast    = (network | wildcard) >>> 0;
+  const firstH   = prefix === 32 ? network : (network + 1) >>> 0;
+  const lastH    = prefix === 32 ? network : prefix === 31 ? bcast : (bcast - 1) >>> 0;
+  const hosts    = prefix >= 32 ? 1 : prefix === 31 ? 2 : Math.pow(2, 32-prefix) - 2;
+  const priv     = isPrivate(ipInt);
+  const cls      = getClass((ipInt >>> 24) & 0xff);
+
+  return {
+    ip: ipStr.trim(), ipInt,
+    ipHex: intToHex(ipInt),
+    prefix, mask: intToIp(maskInt), maskInt,
+    wildcard: intToIp(wildcard),
+    network: intToIp(network), networkInt: network,
+    broadcast: intToIp(bcast),
+    firstHost: intToIp(firstH),
+    lastHost:  intToIp(lastH),
+    hosts:     hosts.toLocaleString(),
+    totalAddrs: Math.pow(2, 32-prefix).toLocaleString(),
+    ipClass:   cls,
+    isPrivate: priv,
+    ipBin:     toBinOctets(ipInt),
+    maskBin:   toBinOctets(maskInt),
+    netBin:    toBinOctets(network),
+    bcBin:     toBinOctets(bcast),
+  };
+}
+
+// ─── Collapsible toggle ───────────────────────────────────────────────────────
+
+function toggleCollapse(bodyId, chevId) {
+  const body = document.getElementById(bodyId);
+  const chev = document.getElementById(chevId);
+  if (!body || !chev) return;
+  const isOpen = body.classList.toggle('open');
+  chev.classList.toggle('open', isOpen);
+  chev.textContent = isOpen ? '▲ hide' : '▼ show';
+}
+
+// ─── Mask dropdown ────────────────────────────────────────────────────────────
+
+const MASKS = [
+  [8,'255.0.0.0'],[9,'255.128.0.0'],[10,'255.192.0.0'],[11,'255.224.0.0'],
+  [12,'255.240.0.0'],[13,'255.248.0.0'],[14,'255.252.0.0'],[15,'255.254.0.0'],
+  [16,'255.255.0.0'],[17,'255.255.128.0'],[18,'255.255.192.0'],[19,'255.255.224.0'],
+  [20,'255.255.240.0'],[21,'255.255.248.0'],[22,'255.255.252.0'],[23,'255.255.254.0'],
+  [24,'255.255.255.0'],[25,'255.255.255.128'],[26,'255.255.255.192'],
+  [27,'255.255.255.224'],[28,'255.255.255.240'],[29,'255.255.255.248'],
+  [30,'255.255.255.252'],[31,'255.255.255.254'],[32,'255.255.255.255'],
+];
+
+const sel = document.getElementById('mask-select');
+MASKS.forEach(([p, m]) => {
+  const opt = document.createElement('option');
+  opt.value = p;
+  opt.textContent = `/${p}  —  ${m}`;
+  if (p === 24) opt.selected = true;
+  sel.appendChild(opt);
+});
+
+// ─── Copy helper ─────────────────────────────────────────────────────────────
+
+function copyValue(btn, val) {
+  navigator.clipboard.writeText(val).then(() => {
+    btn.textContent = 'COPIED';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1400);
+  });
+}
+
+// ─── Binary Map ───────────────────────────────────────────────────────────────
+
+function buildBinaryMap(r) {
+  const rows = [
+    { label: 'IP Addr',   bins: r.ipBin   },
+    { label: 'Mask',      bins: r.maskBin },
+    { label: 'Network',   bins: r.netBin  },
+    { label: 'Broadcast', bins: r.bcBin   },
+  ];
+
+  const html = rows.map(row => {
+    const octets = row.bins.map((oct, oi) => {
+      const bits = oct.split('').map((b, bi) => {
+        const global = oi * 8 + bi;
+        const isNet  = global < r.prefix;
+        let color;
+        if (row.label === 'Mask') {
+          color = isNet ? 'var(--accent)' : 'var(--deep-dim)';
+        } else if (row.label === 'Broadcast') {
+          color = isNet ? (b==='1'?'var(--accent)':'var(--deep-dim)') : (b==='1'?'var(--yellow)':'var(--deep-dim)');
+        } else {
+          color = b === '1' ? (isNet ? 'var(--accent)' : 'var(--yellow)') : 'var(--deep-dim)';
+        }
+        return `<span class="bit" style="color:${color}">${b}</span>`;
+      }).join('');
+      return `<span style="display:flex">${bits}</span>`;
+    });
+
+    const withSeps = [];
+    octets.forEach((o, i) => {
+      withSeps.push(o);
+      if (i < 3) withSeps.push(`<span class="bin-sep">·</span>`);
+    });
+
+    return `
+      <div class="bin-row">
+        <span class="bin-row-label">${row.label}</span>
+        <div class="bin-octets">${withSeps.join('')}</div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="binary-card">
+      <div class="collapse-header" onclick="toggleCollapse('binary-body','binary-chev')">
+        <span class="collapse-title">Binary Map</span>
+        <span class="collapse-chevron" id="binary-chev">▲ hide</span>
+      </div>
+      <div class="collapse-body open" id="binary-body">
+        <div class="inner">
+          ${html}
+          <div class="legend">
+            <span class="legend-item" style="color:var(--accent)">■ network bits (${r.prefix})</span>
+            <span class="legend-item" style="color:var(--yellow)">■ host bits (${32-r.prefix})</span>
+            <span class="legend-item" style="color:var(--deep-dim)">■ zero</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Subnet List (up to 256 rows) ─────────────────────────────────────────────
+
+function buildSubnetList(r) {
+  if (r.prefix > 24) return ''; // too many for /25-/32 edge cases or show all for small ones
+  const count = Math.pow(2, r.prefix <= 8 ? 0 : r.prefix <= 16 ? r.prefix - 8 : r.prefix - 16);
+  // Show subnet table only for /16 through /24 where row count is manageable
+  if (r.prefix < 16 || r.prefix > 24) return '';
+  const rows = [];
+  const blockSize = Math.pow(2, 32 - r.prefix);
+  const maxRows = 256;
+  const net = r.networkInt;
+
+  for (let i = 0; i < Math.min(Math.pow(2, r.prefix > 16 ? r.prefix - 16 : 0), maxRows); i++) {
+    const subNet  = (net + i * blockSize) >>> 0;
+    const subBC   = (subNet + blockSize - 1) >>> 0;
+    const subF    = (subNet + 1) >>> 0;
+    const subL    = (subBC  - 1) >>> 0;
+    const hosts   = (blockSize - 2).toLocaleString();
+    rows.push(`
+      <tr>
+        <td class="net">${intToIp(subNet)}/${r.prefix}</td>
+        <td>${intToIp(subF)} – ${intToIp(subL)}</td>
+        <td class="bc">${intToIp(subBC)}</td>
+        <td>${hosts}</td>
+      </tr>`);
+  }
+
+  if (rows.length === 0) return '';
+
+  return `
+    <div class="card">
+      <div class="collapse-header" onclick="toggleCollapse('subnet-body','subnet-chev')">
+        <span class="collapse-title">Subnet Enumeration <span style="color:var(--dim);font-weight:300;letter-spacing:0">(${rows.length} subnets)</span></span>
+        <span class="collapse-chevron" id="subnet-chev">▼ show</span>
+      </div>
+      <div class="collapse-body" id="subnet-body">
+        <div class="inner">
+          <div class="subnet-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Network / CIDR</th>
+                  <th>Usable Range</th>
+                  <th>Broadcast</th>
+                  <th>Hosts</th>
+                </tr>
+              </thead>
+              <tbody>${rows.join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+
+function render() {
+  const ipStr  = document.getElementById('ip-input').value;
+  const prefix = document.getElementById('mask-select').value;
+  const hint   = document.getElementById('hint-line');
+  const out    = document.getElementById('results');
+  const ipEl   = document.getElementById('ip-input');
+
+  const r = calculate(ipStr, prefix);
+
+  if (!r) {
+    ipEl.classList.add('error');
+    hint.textContent = ipStr.trim() ? '✗  Invalid IP address' : '→  Enter an IP address to begin';
+    hint.className = 'hint';
+    out.innerHTML = `
+      <div class="empty">
+        <div class="empty-glyph">⌬</div>
+        <div>Enter a valid IPv4 address above</div>
+      </div>`;
+    const dl = document.getElementById('divider-link');
+    if (dl) dl.style.display = 'none';
+    return;
+  }
+
+  ipEl.classList.remove('error');
+  hint.textContent = `→  ${r.ip}/${r.prefix}  ·  mask ${r.mask}  ·  wildcard ${r.wildcard}`;
+  hint.className = 'hint ok';
+
+  const cell = (label, val, cls='', extra='', showCopy=false) => `
+    <div class="cell">
+      <div class="cell-label">${label}</div>
+      <div class="cell-val ${cls}" id="cv-${label.replace(/\s/g,'')}">${val}</div>
+      ${extra}
+      ${showCopy ? `<button class="copy-btn" onclick="copyValue(this,'${val}')">COPY</button>` : ''}
+    </div>`;
+
+  const cellFull = (label, val, cls='', sub='') => `
+    <div class="cell full">
+      <div class="cell-label">${label}</div>
+      <div class="cell-val ${cls}">${val}</div>
+      ${sub ? `<div class="cell-val sub">${sub}</div>` : ''}
+    </div>`;
+
+  const grid = `
+    <div class="results-grid">
+      ${cell('IP Address',      r.ip,              'accent', `<div class="cell-val sub">${r.ipHex}</div>`, true)}
+      ${cell('IP Class',        r.ipClass,         '',
+        `<span class="pill ${r.isPrivate?'private':'public'}">${r.isPrivate?'RFC1918 Private':'Public'}</span>`)}
+      ${cell('Subnet Mask',     r.mask,            '',       '', true)}
+      ${cell('Wildcard Mask',   r.wildcard,        '',       '', true)}
+      ${cell('CIDR Prefix',    '/'+r.prefix,       'accent')}
+      ${cell('Total Addresses', r.totalAddrs,      '')}
+      ${cell('Network Address', r.network+'/'+r.prefix, 'accent', '', true)}
+      ${cell('Broadcast',       r.broadcast,       'yellow', '', true)}
+      ${cellFull('Usable Host Range',
+        `${r.firstHost} <span style="color:var(--dim)">→</span> ${r.lastHost}`,
+        '',
+        `${r.hosts} usable hosts`)}
+    </div>`;
+
+  out.innerHTML = grid + buildBinaryMap(r) + buildSubnetList(r);
+
+  // Update "Divide Network" header link
+  const dl = document.getElementById('divider-link');
+  if (dl) {
+    dl.href = `/divider.html?ip=${encodeURIComponent(r.network)}&prefix=${r.prefix}`;
+    dl.style.display = 'inline-flex';
+  }
+
+  // Wire up copy buttons (those using onclick attr work; this is belt-and-suspenders)
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+
+document.getElementById('ip-input').addEventListener('input', render);
+document.getElementById('mask-select').addEventListener('change', render);
+
+// Load state from URL if present
+(function loadFromUrl() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('ip'))     document.getElementById('ip-input').value = p.get('ip');
+  if (p.get('prefix')) document.getElementById('mask-select').value = p.get('prefix');
+})();
+
+// Initial render
+render();
+
+// Update URL params on change (shareable links)
+function pushState() {
+  const ip  = document.getElementById('ip-input').value.trim();
+  const pfx = document.getElementById('mask-select').value;
+  if (ipToInt(ip) !== null) {
+    const url = `${location.pathname}?ip=${encodeURIComponent(ip)}&prefix=${pfx}`;
+    history.replaceState(null, '', url);
+  }
+}
+
+document.getElementById('ip-input').addEventListener('input',   pushState);
+document.getElementById('mask-select').addEventListener('change', pushState);
+
+// ─── Theme toggle ─────────────────────────────────────────────────────────────
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('sm-theme', next);
+  updateThemeBtn();
+}
+
+function updateThemeBtn() {
+  const btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀ Light' : '☾ Dark';
+}
+
+updateThemeBtn();
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What Is My IP — SubnetMonkey</title>
+  <meta name="description" content="Instantly see your public IP address, ISP, location and more. No ads, no accounts." />
+  <link rel="canonical" href="https://subnetmonkey.com/myip.html" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:site_name"   content="SubnetMonkey" />
+  <meta property="og:url"         content="https://subnetmonkey.com/myip.html" />
+  <meta property="og:title"       content="What Is My IP — SubnetMonkey" />
+  <meta property="og:description" content="Instantly see your public IP address, ISP, location, hostname and more. No ads, no accounts." />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary" />
+  <meta name="twitter:title"       content="What Is My IP — SubnetMonkey" />
+  <meta name="twitter:description" content="Instantly see your public IP address, ISP, location, hostname and more. No ads, no accounts." />
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "What Is My IP — SubnetMonkey",
+    "url": "https://subnetmonkey.com/myip.html",
+    "description": "Instantly see your public IP address, ISP, location, hostname and more. No ads, no accounts.",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <script>
+    (function(){
+      var s = localStorage.getItem('sm-theme');
+      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0c0f;
+      --surface:  #0f1318;
+      --border:   #1d2830;
+      --accent:   #3af2c0;
+      --yellow:   #f7c948;
+      --blue:     #60a5fa;
+      --text:     #e8f4f8;
+      --muted:    #556978;
+      --dim:      #3a5568;
+      --deep-dim: #2a3a48;
+      --mono:     'Share Tech Mono', 'Courier New', monospace;
+      --sans:     'Barlow', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 36px 16px 60px;
+      line-height: 1.5;
+      font-size: 18px;
+    }
+
+
+    /* ── Header ── */
+    .header-inner {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 36px;
+    }
+
+    .mascot-wrap {
+      flex-shrink: 0;
+      width: 90px;
+      filter: drop-shadow(0 0 18px #3af2c055);
+      transition: filter 0.3s;
+      text-decoration: none;
+    }
+    .mascot-wrap:hover { filter: drop-shadow(0 0 28px #3af2c099); }
+
+    .header-text { flex: 1; }
+
+    .brand-name {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+      text-decoration: none;
+    }
+
+    .brand-subnet { color: var(--accent); }
+    .brand-monkey { color: var(--yellow); }
+
+    .brand-tagline {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid #3af2c033;
+      padding: 3px 10px;
+      transition: background 0.15s, color 0.15s;
+      line-height: 1;
+    }
+    .back-link:hover { background: #3af2c011; color: var(--text); border-color: var(--accent); }
+
+    /* ── IP Hero ── */
+    .ip-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      padding: 40px 32px;
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ip-hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(ellipse at 50% 0%, #3af2c008 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .ip-label {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-family: var(--mono);
+      margin-bottom: 16px;
+    }
+
+    .ip-address {
+      font-family: var(--mono);
+      font-size: clamp(28px, 6vw, 48px);
+      color: var(--accent);
+      letter-spacing: 2px;
+      line-height: 1;
+      filter: drop-shadow(0 0 12px #3af2c055);
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ip-address.loading {
+      color: var(--deep-dim);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50%       { opacity: 1;   }
+    }
+
+    .copy-ip-btn {
+      margin-top: 20px;
+      background: none;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 8px 24px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .copy-ip-btn:hover { background: var(--accent); color: var(--bg); }
+    .copy-ip-btn.copied { background: var(--accent); color: var(--bg); }
+
+    /* ── subnet shortcut ── */
+    .subnet-shortcut {
+      margin-top: 14px;
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 1px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .subnet-shortcut:hover { color: var(--yellow); }
+
+    /* ── Details Grid ── */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .detail-cell {
+      background: var(--surface);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-cell.full { grid-column: span 2; }
+
+    .detail-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 600;
+    }
+
+    .detail-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--text);
+      min-height: 22px;
+    }
+
+    .detail-val.loading-val {
+      color: var(--deep-dim);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .detail-val.accent { color: var(--accent); }
+    .detail-val.yellow { color: var(--yellow); }
+
+    .vpn-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      margin-top: 4px;
+    }
+    .vpn-badge.yes { background: #1a2a3a; color: var(--blue);   border: 1px solid #60a5fa33; }
+    .vpn-badge.no  { background: #1a3a2e; color: var(--accent); border: 1px solid #3af2c033; }
+
+    /* ── Refresh ── */
+    .refresh-row {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 12px;
+      color: var(--dim);
+      font-family: var(--mono);
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 480px) {
+      .details-grid { grid-template-columns: 1fr; }
+      .detail-cell.full { grid-column: span 1; }
+      .mascot-wrap { width: 70px; }
+    }
+
+    /* ── Light theme overrides ── */
+    [data-theme="light"] {
+      --bg:       #f0f4f8;
+      --surface:  #ffffff;
+      --border:   #c8d8e6;
+      --accent:   #0a8c6e;
+      --yellow:   #b06808;
+      --blue:     #1d57c8;
+      --text:     #0d1b26;
+      --muted:    #486070;
+      --dim:      #6b8599;
+      --deep-dim: #94b0c4;
+      --error:    #dc2626;
+    }
+    [data-theme="light"] .detail-cell.full { border-color: var(--border); }
+
+    /* ── Theme toggle ── */
+    .theme-toggle-wrap { flex-shrink: 0; align-self: flex-start; padding-top: 4px; }
+    .theme-toggle {
+      background: none;
+      border: 1px solid #f7c94866;
+      color: var(--yellow);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .theme-toggle:hover { border-color: var(--yellow); color: var(--text); background: var(--surface); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header-inner">
+    <a href="/" class="mascot-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="90" height="99">
+        <defs>
+          <filter id="nt" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="ny" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="ns" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <radialGradient id="fg" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#2a1f1a"/><stop offset="100%" stop-color="#1a1210"/>
+          </radialGradient>
+          <radialGradient id="eg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#3d2820"/><stop offset="100%" stop-color="#1a1210"/>
+          </radialGradient>
+          <radialGradient id="mg" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#3a2820"/><stop offset="100%" stop-color="#221810"/>
+          </radialGradient>
+          <linearGradient id="ll" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#051510" stop-opacity="0.98"/>
+          </linearGradient>
+          <linearGradient id="lr" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#051510" stop-opacity="0.98"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="110" r="95" fill="#0a0c0f" stroke="#3af2c0" stroke-width="1.5" opacity="0.4"/>
+        <circle cx="100" cy="110" r="95" fill="none" stroke="#3af2c0" stroke-width="0.5" opacity="0.8" filter="url(#nt)"/>
+        <ellipse cx="44" cy="95" rx="22" ry="20" fill="url(#eg)" stroke="#3af2c0" stroke-width="1.2" filter="url(#ns)"/>
+        <ellipse cx="44" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+        <ellipse cx="44" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#ns)"/>
+        <ellipse cx="156" cy="95" rx="22" ry="20" fill="url(#eg)" stroke="#3af2c0" stroke-width="1.2" filter="url(#ns)"/>
+        <ellipse cx="156" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+        <ellipse cx="156" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#ns)"/>
+        <ellipse cx="100" cy="100" rx="58" ry="56" fill="url(#fg)" stroke="#3af2c0" stroke-width="1.5" filter="url(#ns)"/>
+        <ellipse cx="100" cy="52" rx="38" ry="18" fill="#1e1410" stroke="#3af2c0" stroke-width="1" filter="url(#ns)"/>
+        <line x1="100" y1="34" x2="100" y2="20" stroke="#3af2c0" stroke-width="2.5" stroke-linecap="round" filter="url(#nt)"/>
+        <line x1="85"  y1="37" x2="80"  y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#nt)"/>
+        <line x1="115" y1="37" x2="120" y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#nt)"/>
+        <line x1="72"  y1="44" x2="64"  y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#nt)"/>
+        <line x1="128" y1="44" x2="136" y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#nt)"/>
+        <ellipse cx="100" cy="128" rx="30" ry="24" fill="url(#mg)" stroke="#3af2c0" stroke-width="1" opacity="0.9" filter="url(#ns)"/>
+        <ellipse cx="100" cy="118" rx="10" ry="7" fill="#1a1010" stroke="#3af2c0" stroke-width="1" filter="url(#ns)"/>
+        <ellipse cx="96"  cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+        <ellipse cx="104" cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+        <path d="M 84 133 Q 100 148 116 133" fill="none" stroke="#3af2c0" stroke-width="2" stroke-linecap="round" filter="url(#nt)"/>
+        <rect x="93"  y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+        <rect x="101" y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+        <path d="M 90 94 Q 100 91 110 94" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linecap="round" filter="url(#ny)"/>
+        <path d="M 62 90 Q 58 96 60 103 Q 64 114 78 114 Q 92 114 94 103 Q 96 93 90 88 Q 84 84 76 84 Q 67 84 62 90 Z" fill="url(#ll)" stroke="#f7c948" stroke-width="2" filter="url(#ny)"/>
+        <path d="M 138 90 Q 142 96 140 103 Q 136 114 122 114 Q 108 114 106 103 Q 104 93 110 88 Q 116 84 124 84 Q 133 84 138 90 Z" fill="url(#lr)" stroke="#f7c948" stroke-width="2" filter="url(#ny)"/>
+        <path d="M 67 90 Q 64 94 65 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 113 90 Q 110 94 111 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+        <line x1="62"  y1="94" x2="44"  y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#ny)"/>
+        <line x1="138" y1="94" x2="156" y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#ny)"/>
+        <line x1="58" y1="108" x2="68" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+        <line x1="58" y1="108" x2="58" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+        <circle cx="58" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <circle cx="68" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <circle cx="58" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <line x1="142" y1="108" x2="132" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+        <line x1="142" y1="108" x2="142" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+        <circle cx="142" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <circle cx="132" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <circle cx="142" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+        <path d="M 55 175 Q 45 160 48 148 Q 52 138 65 135 Q 80 130 100 130 Q 120 130 135 135 Q 148 138 152 148 Q 155 160 145 175 Z" fill="#12181f" stroke="#3af2c0" stroke-width="1.2" filter="url(#ns)"/>
+        <path d="M 78 155 Q 100 160 122 155 Q 122 168 100 170 Q 78 168 78 155 Z" fill="#0a0c0f" stroke="#3af2c0" stroke-width="0.8" opacity="0.7"/>
+      </svg>
+    </a>
+    <div class="header-text">
+      <a href="/" style="text-decoration:none;">
+        <div class="brand-name">
+          <span class="brand-subnet">Subnet</span><span class="brand-monkey">Monkey</span>
+        </div>
+      </a>
+      <div class="brand-tagline">What Is My IP</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+        <span class="nav-badge">My IP</span>
+        <a href="/" class="nav-link">← Calculator</a>
+        <a href="/divider.html" style="display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);border:1px solid #f7c94833;padding:3px 10px;text-decoration:none;transition:background 0.15s,color 0.15s;background:transparent;line-height:1;" onmouseover="this.style.background='#f7c94822'" onmouseout="this.style.background='transparent'">÷ Divide Network</a>
+        <a href="/ipv6.html" style="display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);border:1px solid #f7c94833;padding:3px 10px;text-decoration:none;transition:background 0.15s,color 0.15s;background:transparent;line-height:1;" onmouseover="this.style.background='#f7c94822'" onmouseout="this.style.background='transparent'">⬡ IPv6</a>
+      </div>
+    </div>
+      <div class="theme-toggle-wrap">
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">☀ Light</button>
+      </div>
+  </div>
+
+  <!-- IP Hero -->
+  <div class="ip-hero">
+    <div class="ip-label">Your Public IP Address</div>
+    <div class="ip-address loading" id="ip-display">resolving...</div>
+    <button class="copy-ip-btn" id="copy-btn" onclick="copyIP()">Copy IP</button>
+    <a class="subnet-shortcut" id="subnet-link" href="#" style="display:none">
+      → Calculate subnet for this IP
+    </a>
+  </div>
+
+  <!-- Details -->
+  <div class="details-grid" id="details-grid">
+    <div class="detail-cell">
+      <div class="detail-label">ISP / Organization</div>
+      <div class="detail-val loading-val" id="d-org">loading...</div>
+    </div>
+    <div class="detail-cell">
+      <div class="detail-label">IP Version</div>
+      <div class="detail-val loading-val" id="d-ver">loading...</div>
+    </div>
+    <div class="detail-cell">
+      <div class="detail-label">City</div>
+      <div class="detail-val loading-val" id="d-city">loading...</div>
+    </div>
+    <div class="detail-cell">
+      <div class="detail-label">Region</div>
+      <div class="detail-val loading-val" id="d-region">loading...</div>
+    </div>
+    <div class="detail-cell">
+      <div class="detail-label">Country</div>
+      <div class="detail-val loading-val" id="d-country">loading...</div>
+    </div>
+    <div class="detail-cell">
+      <div class="detail-label">Timezone</div>
+      <div class="detail-val loading-val" id="d-tz">loading...</div>
+    </div>
+    <div class="detail-cell full">
+      <div class="detail-label">Hostname</div>
+      <div class="detail-val loading-val" id="d-host">loading...</div>
+    </div>
+  </div>
+
+  <div class="refresh-row">
+    <button class="refresh-btn" onclick="fetchIP()">↺ &nbsp;Refresh</button>
+  </div>
+<div class="card" style="margin-top: 32px;">
+
+  <!-- Section: Public vs Private -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">Public IP vs Private IP</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 14px;">
+      Every device on a network has two IP addresses that matter: a private IP and a public IP. Your <strong style="color: var(--text); font-weight: 600;">private IP</strong> is assigned by your router and only meaningful on your local network. It falls within one of three reserved ranges:
+    </p>
+    <div style="font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--border); padding: 14px 20px; line-height: 2; margin-bottom: 14px;">
+      <div><span style="color: var(--accent);">10.0.0.0/8</span>       <span style="color: var(--dim); margin-left: 16px;">— Class A private range</span></div>
+      <div><span style="color: var(--accent);">172.16.0.0/12</span>    <span style="color: var(--dim); margin-left: 16px;">— Class B private range</span></div>
+      <div><span style="color: var(--accent);">192.168.0.0/16</span>   <span style="color: var(--dim); margin-left: 16px;">— Class C private range (most home networks)</span></div>
+    </div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+      Your <strong style="color: var(--text); font-weight: 600;">public IP</strong> is what's shown above — the address your ISP assigns to your router. It's globally unique and routable on the internet. When you connect to a server, the server sees your public IP, not your private one. Network Address Translation (NAT) handles the mapping between the two.
+    </p>
+  </div>
+
+  <!-- Section: Why It Changes -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">Why Your Public IP Changes</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+      Most residential and small business ISP connections use dynamic IP assignment via DHCP. Your ISP allocates an address from their pool when your connection is established, and that address can change when your router reboots, your lease expires, or your ISP rotates assignments. If you need a stable address that never changes, most ISPs offer static IP as a paid add-on.
+    </p>
+  </div>
+
+  <!-- Section: Common Reasons -->
+  <div>
+    <div class="section-title">Common Reasons to Know Your Public IP</div>
+    <div style="display: grid; gap: 10px;">
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Configuring remote access or VPN connections to your home or office network</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Whitelisting your IP in firewall rules or server access control lists</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Setting up port forwarding on your router for self-hosted services</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Verifying a VPN connection is active and routing traffic through an exit node</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Troubleshooting geolocation, split-horizon DNS, or NAT traversal issues</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: flex-start;">
+        <span style="color: var(--accent); font-family: var(--mono); font-size: 13px; flex-shrink: 0; padding-top: 2px;">→</span>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0;">Diagnosing connectivity issues when your ISP-assigned address has changed unexpectedly</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+<footer>subnetmonkey.com &nbsp;·&nbsp; no data collected &nbsp;·&nbsp; runs in your browser</footer>
+
+<script>
+  let currentIP = '';
+
+  function setLoading() {
+    document.getElementById('ip-display').textContent = 'resolving...';
+    document.getElementById('ip-display').classList.add('loading');
+    ['d-org','d-ver','d-city','d-region','d-country','d-tz','d-host'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = 'loading...';
+      el.classList.add('loading-val');
+    });
+  }
+
+  function set(id, val, cls) {
+    const el = document.getElementById(id);
+    el.textContent = val || '—';
+    el.classList.remove('loading-val');
+    if (cls) el.classList.add(cls);
+  }
+
+  function detectVersion(ip) {
+    return ip.includes(':') ? 'IPv6' : 'IPv4';
+  }
+
+  async function fetchIP() {
+    setLoading();
+    try {
+      const res  = await fetch('https://ipapi.co/json/');
+      const data = await res.json();
+
+      currentIP = data.ip || '';
+
+      // Hero IP
+      const ipEl = document.getElementById('ip-display');
+      ipEl.textContent = currentIP;
+      ipEl.classList.remove('loading');
+
+      // Subnet shortcut link
+      const link = document.getElementById('subnet-link');
+      link.href = `/?ip=${encodeURIComponent(currentIP)}&prefix=24`;
+      link.style.display = 'block';
+
+      // Details
+      set('d-org',    data.org || data.asn || '—');
+      set('d-ver',    detectVersion(currentIP), 'accent');
+      set('d-city',   data.city);
+      set('d-region', data.region);
+      set('d-country',data.country_name);
+      set('d-tz',     data.timezone);
+      set('d-host',   data.hostname || currentIP);
+
+    } catch (err) {
+      // Fallback to ipify if ipapi fails
+      try {
+        const res  = await fetch('https://api.ipify.org?format=json');
+        const data = await res.json();
+        currentIP  = data.ip;
+
+        const ipEl = document.getElementById('ip-display');
+        ipEl.textContent = currentIP;
+        ipEl.classList.remove('loading');
+
+        const link = document.getElementById('subnet-link');
+        link.href = `/?ip=${encodeURIComponent(currentIP)}&prefix=24`;
+        link.style.display = 'block';
+
+        set('d-org',    'unavailable');
+        set('d-ver',    detectVersion(currentIP), 'accent');
+        set('d-city',   'unavailable');
+        set('d-region', 'unavailable');
+        set('d-country','unavailable');
+        set('d-tz',     'unavailable');
+        set('d-host',   currentIP);
+      } catch {
+        document.getElementById('ip-display').textContent = 'error — try refresh';
+      }
+    }
+  }
+
+  function copyIP() {
+    if (!currentIP) return;
+    navigator.clipboard.writeText(currentIP).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy IP';
+        btn.classList.remove('copied');
+      }, 1600);
+    });
+  }
+
+  fetchIP();
+
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('sm-theme', next);
+    updateThemeBtn();
+  }
+
+  function updateThemeBtn() {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀ Light' : '☾ Dark';
+  }
+
+  updateThemeBtn();
+</script>
+
+
+</body>
+</html>

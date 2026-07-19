@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubnetMonkey — CIDR Subnet Divider</title>
+  <meta name="description" content="Visually split and merge IPv4 subnets. Divide any CIDR block into halves, chain splits, and join them back." />
+  <link rel="canonical" href="https://subnetmonkey.com/divider.html" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:site_name"   content="SubnetMonkey" />
+  <meta property="og:url"         content="https://subnetmonkey.com/divider.html" />
+  <meta property="og:title"       content="SubnetMonkey — CIDR Subnet Divider" />
+  <meta property="og:description" content="Visually split and merge IPv4 subnets. Divide any CIDR block into halves, chain splits, and join them back. No ads, no accounts." />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary" />
+  <meta name="twitter:title"       content="SubnetMonkey — CIDR Subnet Divider" />
+  <meta name="twitter:description" content="Visually split and merge IPv4 subnets. Divide any CIDR block into halves, chain splits, and join them back. No ads, no accounts." />
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SubnetMonkey CIDR Divider",
+    "url": "https://subnetmonkey.com/divider.html",
+    "description": "Visually split and merge IPv4 subnets. Divide any CIDR block into halves, chain splits, and join them back.",
+    "applicationCategory": "UtilityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <script>
+    (function(){
+      var s = localStorage.getItem('sm-theme');
+      var t = s || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0c0f;
+      --surface:  #0f1318;
+      --border:   #1d2830;
+      --accent:   #3af2c0;
+      --yellow:   #f7c948;
+      --blue:     #60a5fa;
+      --text:     #e8f4f8;
+      --muted:    #556978;
+      --dim:      #3a5568;
+      --deep-dim: #2a3a48;
+      --error:    #ff4d6d;
+      --mono:     'Share Tech Mono', 'Courier New', monospace;
+      --sans:     'Barlow', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 36px 16px 60px;
+      line-height: 1.5;
+      font-size: 18px;
+    }
+
+
+    /* ── Header ── */
+    .header-inner {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 36px;
+    }
+
+    .mascot-wrap {
+      flex-shrink: 0;
+      width: 90px;
+      filter: drop-shadow(0 0 18px #3af2c055);
+      transition: filter 0.3s;
+    }
+    .mascot-wrap:hover { filter: drop-shadow(0 0 28px #3af2c099); }
+
+    .header-text { flex: 1; }
+
+    .brand-name {
+      font-size: clamp(24px, 5vw, 36px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .brand-subnet { color: var(--accent); }
+    .brand-monkey { color: var(--yellow); }
+
+    .brand-tagline {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .header-nav {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+      background: transparent;
+      border: 1px solid #f7c94833;
+      color: var(--yellow);
+      line-height: 1;
+    }
+    .nav-link:hover { background: #f7c94811; }
+
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      border: 1px solid #3af2c033;
+      padding: 3px 10px;
+      line-height: 1;
+    }
+
+    @media (max-width: 480px) {
+      .mascot-wrap { width: 68px; }
+      .header-inner { gap: 14px; }
+    }
+
+    /* ── Light theme overrides ── */
+    [data-theme="light"] {
+      --bg:       #f0f4f8;
+      --surface:  #ffffff;
+      --border:   #c8d8e6;
+      --accent:   #0a8c6e;
+      --yellow:   #b06808;
+      --blue:     #1d57c8;
+      --text:     #0d1b26;
+      --muted:    #486070;
+      --dim:      #6b8599;
+      --deep-dim: #94b0c4;
+      --error:    #dc2626;
+    }
+    [data-theme="light"] .field input,
+    [data-theme="light"] .field select  { background: #f8fafc; }
+    [data-theme="light"] .divider-table thead tr { background: #f8fafc; }
+    [data-theme="light"] .divider-table tr:hover td { background: #e8f0f8; color: var(--text); }
+    [data-theme="light"] .select-wrap::after { color: var(--accent); }
+
+    /* ── Theme toggle ── */
+    .theme-toggle-wrap { flex-shrink: 0; align-self: flex-start; padding-top: 4px; }
+    .theme-toggle {
+      background: none;
+      border: 1px solid #f7c94866;
+      color: var(--yellow);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .theme-toggle:hover { border-color: var(--yellow); color: var(--text); background: var(--surface); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .field label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select {
+      background: #060809;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    .field input:focus,
+    .field select:focus { border-color: var(--accent); }
+    .field input.error  { border-color: var(--error); color: var(--error); }
+
+    .hint {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--dim);
+      min-height: 18px;
+    }
+    .hint.ok { color: var(--accent); }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--yellow);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    /* ── Divider Panel ── */
+    .divider-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--yellow);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+
+    .divider-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .divider-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 1px;
+      margin-top: 3px;
+    }
+
+    .divider-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+    .divider-table-wrap { overflow-x: auto; }
+
+    .divider-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .divider-table thead tr {
+      background: #060809;
+      border-bottom: 2px solid #f7c94855;
+    }
+
+    .divider-table th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--yellow);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .divider-table td {
+      padding: 9px 14px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .divider-table tr:hover td { background: #0d1015; }
+
+    /* depth indentation via left border color on the network cell */
+    td.dn-net { color: var(--text); white-space: nowrap; }
+    td.dn-d0  { border-left: 3px solid var(--accent); }
+    td.dn-d1  { border-left: 3px solid #28c99a; }
+    td.dn-d2  { border-left: 3px solid #1ea07a; }
+    td.dn-d3  { border-left: 3px solid #157a5c; }
+    td.dn-d4  { border-left: 3px solid #0e5640; }
+    td.dn-d5  { border-left: 3px solid #093d2c; }
+
+    td.dn-mask   { color: var(--muted); white-space: nowrap; }
+    td.dn-range  { color: var(--dim);   white-space: nowrap; font-size: 12px; }
+    td.dn-bc     { color: var(--yellow); white-space: nowrap; }
+    td.dn-hosts  { color: var(--accent); text-align: right; white-space: nowrap; }
+
+    .dn-indent {
+      display: inline-block;
+      width: 0;
+      transition: width 0.1s;
+    }
+
+    .div-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .div-btn:hover:not(:disabled) { border-color: var(--accent); background: #3af2c011; }
+    .div-btn:disabled { color: var(--deep-dim); border-color: #1a2630; cursor: not-allowed; }
+
+    .join-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--yellow);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      margin-left: 5px;
+      white-space: nowrap;
+    }
+    .join-btn:hover { border-color: var(--yellow); background: #f7c94811; }
+
+    .dn-actions { display: flex; align-items: center; white-space: nowrap; }
+
+    /* ── How-to legend ── */
+    .legend-bar {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .legend-item {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 0.5px;
+    }
+    .legend-item span { color: var(--muted); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--deep-dim);
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    .empty-glyph { font-size: 42px; margin-bottom: 14px; opacity: 0.25; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 12px;
+      color: var(--dim);
+      font-family: var(--mono);
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <!-- Mascot (same SVG) -->
+      <a href="/" class="mascot-wrap" style="text-decoration:none;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="90" height="99">
+          <defs>
+            <filter id="neon-teal" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="neon-yellow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="neon-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <radialGradient id="face-grad" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#2a1f1a"/><stop offset="100%" stop-color="#1a1210"/></radialGradient>
+            <radialGradient id="ear-grad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#3d2820"/><stop offset="100%" stop-color="#1a1210"/></radialGradient>
+            <radialGradient id="muzzle-grad" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#3a2820"/><stop offset="100%" stop-color="#221810"/></radialGradient>
+            <linearGradient id="lens-l" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/><stop offset="100%" stop-color="#051510" stop-opacity="0.98"/></linearGradient>
+            <linearGradient id="lens-r" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0a2a22" stop-opacity="0.95"/><stop offset="100%" stop-color="#051510" stop-opacity="0.98"/></linearGradient>
+          </defs>
+          <circle cx="100" cy="110" r="95" fill="#0a0c0f" stroke="#3af2c0" stroke-width="1.5" opacity="0.4"/>
+          <circle cx="100" cy="110" r="95" fill="none" stroke="#3af2c0" stroke-width="0.5" opacity="0.8" filter="url(#neon-teal)"/>
+          <ellipse cx="44" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="44" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="22" ry="20" fill="url(#ear-grad)" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="#1a0e0a"/>
+          <ellipse cx="156" cy="95" rx="13" ry="12" fill="none" stroke="#3af2c0" stroke-width="0.8" opacity="0.5" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="100" rx="58" ry="56" fill="url(#face-grad)" stroke="#3af2c0" stroke-width="1.5" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="52" rx="38" ry="18" fill="#1e1410" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <line x1="100" y1="34" x2="100" y2="20" stroke="#3af2c0" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="85"  y1="37" x2="80"  y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="115" y1="37" x2="120" y2="23" stroke="#3af2c0" stroke-width="2"   stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="72"  y1="44" x2="64"  y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <line x1="128" y1="44" x2="136" y2="32" stroke="#3af2c0" stroke-width="1.5" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <ellipse cx="100" cy="128" rx="30" ry="24" fill="url(#muzzle-grad)" stroke="#3af2c0" stroke-width="1" opacity="0.9" filter="url(#neon-soft)"/>
+          <ellipse cx="100" cy="118" rx="10" ry="7" fill="#1a1010" stroke="#3af2c0" stroke-width="1" filter="url(#neon-soft)"/>
+          <ellipse cx="96"  cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <ellipse cx="104" cy="120" rx="3" ry="2.5" fill="#0f0808"/>
+          <path d="M 84 133 Q 100 148 116 133" fill="none" stroke="#3af2c0" stroke-width="2" stroke-linecap="round" filter="url(#neon-teal)"/>
+          <rect x="93"  y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <rect x="101" y="133" width="7" height="6" rx="1" fill="#e8f4f8" opacity="0.9"/>
+          <path d="M 90 94 Q 100 91 110 94" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <path d="M 62 90 Q 58 96 60 103 Q 64 114 78 114 Q 92 114 94 103 Q 96 93 90 88 Q 84 84 76 84 Q 67 84 62 90 Z" fill="url(#lens-l)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <path d="M 138 90 Q 142 96 140 103 Q 136 114 122 114 Q 108 114 106 103 Q 104 93 110 88 Q 116 84 124 84 Q 133 84 138 90 Z" fill="url(#lens-r)" stroke="#f7c948" stroke-width="2" filter="url(#neon-yellow)"/>
+          <path d="M 67 90 Q 64 94 65 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <path d="M 113 90 Q 110 94 111 99" fill="none" stroke="#3af2c0" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+          <line x1="62"  y1="94" x2="44"  y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <line x1="138" y1="94" x2="156" y2="90" stroke="#f7c948" stroke-width="2" stroke-linecap="round" filter="url(#neon-yellow)"/>
+          <line x1="58" y1="108" x2="68" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="58" y1="108" x2="58" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="58" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="68" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="58" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <line x1="142" y1="108" x2="132" y2="108" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <line x1="142" y1="108" x2="142" y2="115" stroke="#3af2c0" stroke-width="0.8" opacity="0.5"/>
+          <circle cx="142" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="132" cy="108" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <circle cx="142" cy="115" r="1.5" fill="#3af2c0" opacity="0.7"/>
+          <path d="M 55 175 Q 45 160 48 148 Q 52 138 65 135 Q 80 130 100 130 Q 120 130 135 135 Q 148 138 152 148 Q 155 160 145 175 Z" fill="#12181f" stroke="#3af2c0" stroke-width="1.2" filter="url(#neon-soft)"/>
+          <path d="M 78 155 Q 100 160 122 155 Q 122 168 100 170 Q 78 168 78 155 Z" fill="#0a0c0f" stroke="#3af2c0" stroke-width="0.8" opacity="0.7"/>
+        </svg>
+      </a>
+
+      <div class="header-text">
+        <a href="/" style="text-decoration:none;">
+          <div class="brand-name">
+            <span class="brand-subnet">Subnet</span><span class="brand-monkey">Monkey</span>
+          </div>
+        </a>
+        <div class="brand-tagline">CIDR Subnet Divider &nbsp;·&nbsp; Split &amp; merge subnets visually</div>
+        <div class="header-nav">
+          <span class="nav-badge">Divide &amp; Conquer</span>
+          <a href="/" class="nav-link">← Calculator</a>
+          <a href="/myip.html" class="nav-link">⌖ What Is My IP</a>
+          <a href="/ipv6.html" class="nav-link">⬡ IPv6</a>
+        </div>
+      </div>
+      <div class="theme-toggle-wrap">
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">☀ Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Input -->
+  <div class="card">
+    <div class="input-row">
+      <div class="field">
+        <label for="ip-input">Network Address</label>
+        <input id="ip-input" type="text" placeholder="e.g. 10.0.0.0" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field" style="max-width:300px">
+        <label for="mask-select">Prefix Length</label>
+        <div class="select-wrap">
+          <select id="mask-select"></select>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint-line">→ Enter a network address to begin dividing</div>
+  </div>
+
+  <!-- Divider output -->
+  <div id="divider-output">
+    <div class="empty">
+      <div class="empty-glyph">÷</div>
+      <div>Enter a network above to start splitting subnets</div>
+    </div>
+  </div>
+  <!-- Begin content -->
+  <div class="card" style="margin-top: 32px;">
+
+  <!-- Section: Why Divide -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">Why Divide a Network Into Subnets?</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 14px;">
+      When you're allocated a block of IP space — say a <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">/22</span> from your ISP or a VPC CIDR in AWS — you rarely want to use it as a single flat network. Dividing it into smaller subnets lets you assign dedicated ranges to different environments, teams, availability zones, or security tiers while keeping everything within the same parent block.
+    </p>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7;">
+      The math is straightforward but tedious to do manually, especially when you need multiple equal-sized blocks or need to verify there's no overlap. That's what this tool automates.
+    </p>
+  </div>
+
+  <!-- Section: Use Cases -->
+  <div style="margin-bottom: 32px;">
+    <div class="section-title">Common Use Cases</div>
+
+    <div style="display: grid; gap: 14px;">
+
+      <div style="border-left: 2px solid var(--accent); padding-left: 16px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px;">Cloud VPC Design</div>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65;">
+          AWS, Azure, and GCP require you to divide your VPC CIDR into subnets before launching resources. A typical pattern is to subdivide your VPC block into equal subnets per availability zone, then further divide into public and private tiers. Getting this right upfront saves significant pain during scaling.
+        </p>
+      </div>
+
+      <div style="border-left: 2px solid var(--yellow); padding-left: 16px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px;">VLAN Segmentation</div>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65;">
+          In a physical datacenter or campus network, each VLAN typically maps to a subnet. Dividing a parent block cleanly means routing tables stay organized and address ranges don't bleed between segments.
+        </p>
+      </div>
+
+      <div style="border-left: 2px solid var(--blue); padding-left: 16px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px;">Multi-Site Allocation</div>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65;">
+          If you manage IP space across multiple office locations or datacenters, dividing a parent block into equal per-site allocations keeps your IP plan clean and makes route summarization easier at the routing layer.
+        </p>
+      </div>
+
+      <div style="border-left: 2px solid var(--accent); padding-left: 16px;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px;">Dev / Staging / Production Isolation</div>
+        <p style="color: var(--muted); font-size: 14px; line-height: 1.65;">
+          Assigning non-overlapping subnets to each environment prevents accidental cross-environment traffic and makes firewall rules simpler to write and audit.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section: Worked Example -->
+  <div>
+    <div class="section-title">Worked Example</div>
+    <p style="color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 16px;">
+      Starting block: <span style="font-family: var(--mono); color: var(--accent); font-size: 13px;">10.0.0.0/22</span> (1,024 addresses). Divided into 4 equal subnets:
+    </p>
+    <div style="font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--border); padding: 18px 20px; line-height: 2;">
+      <div><span style="color: var(--yellow);">10.0.0.0/24</span> <span style="color: var(--dim); margin-left: 16px;">— Production       (254 hosts)</span></div>
+      <div><span style="color: var(--yellow);">10.0.1.0/24</span> <span style="color: var(--dim); margin-left: 16px;">— Staging          (254 hosts)</span></div>
+      <div><span style="color: var(--yellow);">10.0.2.0/24</span> <span style="color: var(--dim); margin-left: 16px;">— Development      (254 hosts)</span></div>
+      <div><span style="color: var(--yellow);">10.0.3.0/24</span> <span style="color: var(--dim); margin-left: 16px;">— Management       (254 hosts)</span></div>
+    </div>
+    <p style="color: var(--dim); font-family: var(--mono); font-size: 12px; margin-top: 12px;">
+      Each /24 fits cleanly inside the parent /22 with no gaps or overlaps. Each step up in prefix length halves the available host space.
+    </p>
+  </div>
+
+</div>
+<!-- end content -->
+
+</div>
+
+<footer>subnetmonkey.com &nbsp;·&nbsp; runs entirely in your browser &nbsp;·&nbsp; no data collected</footer>
+
+<script>
+// ─── Shared IP Math ───────────────────────────────────────────────────────────
+
+function ipToInt(ip) {
+  const p = ip.trim().split('.');
+  if (p.length !== 4) return null;
+  for (let i = 0; i < 4; i++) {
+    const v = Number(p[i]);
+    if (isNaN(v) || v < 0 || v > 255 || String(v) !== p[i]) return null;
+  }
+  const n = p.map(Number);
+  return ((n[0] << 24) | (n[1] << 16) | (n[2] << 8) | n[3]) >>> 0;
+}
+
+function intToIp(n) {
+  n = n >>> 0;
+  return [(n>>>24)&0xff,(n>>>16)&0xff,(n>>>8)&0xff,n&0xff].join('.');
+}
+
+function cidrToMask(p) {
+  return p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0;
+}
+
+// ─── Mask dropdown ────────────────────────────────────────────────────────────
+
+const MASKS = [
+  [1,'128.0.0.0'],[2,'192.0.0.0'],[3,'224.0.0.0'],[4,'240.0.0.0'],
+  [5,'248.0.0.0'],[6,'252.0.0.0'],[7,'254.0.0.0'],
+  [8,'255.0.0.0'],[9,'255.128.0.0'],[10,'255.192.0.0'],[11,'255.224.0.0'],
+  [12,'255.240.0.0'],[13,'255.248.0.0'],[14,'255.252.0.0'],[15,'255.254.0.0'],
+  [16,'255.255.0.0'],[17,'255.255.128.0'],[18,'255.255.192.0'],[19,'255.255.224.0'],
+  [20,'255.255.240.0'],[21,'255.255.248.0'],[22,'255.255.252.0'],[23,'255.255.254.0'],
+  [24,'255.255.255.0'],[25,'255.255.255.128'],[26,'255.255.255.192'],
+  [27,'255.255.255.224'],[28,'255.255.255.240'],[29,'255.255.255.248'],
+  [30,'255.255.255.252'],[31,'255.255.255.254'],[32,'255.255.255.255'],
+];
+
+const sel = document.getElementById('mask-select');
+MASKS.forEach(([p, m]) => {
+  const opt = document.createElement('option');
+  opt.value = p;
+  opt.textContent = `/${p}  —  ${m}`;
+  if (p === 24) opt.selected = true;
+  sel.appendChild(opt);
+});
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+var rows = [];        // [{networkInt, prefix, depth}]
+var rootNetwork = 0;
+var rootPrefix  = 24;
+
+// ─── Divider Logic ────────────────────────────────────────────────────────────
+
+function blockSize(prefix) {
+  return prefix < 32 ? Math.pow(2, 32 - prefix) : 1;
+}
+
+function hostCount(prefix) {
+  if (prefix >= 32) return '1';
+  if (prefix === 31) return '2';
+  return (Math.pow(2, 32 - prefix) - 2).toLocaleString();
+}
+
+function canJoin(i) {
+  if (i + 1 >= rows.length) return false;
+  const a = rows[i], b = rows[i + 1];
+  if (a.prefix !== b.prefix || a.prefix === 0) return false;
+  const bs = blockSize(a.prefix);
+  if ((b.networkInt >>> 0) !== ((a.networkInt + bs) >>> 0)) return false;
+  return ((a.networkInt >>> (32 - a.prefix)) & 1) === 0;
+}
+
+function divide(i) {
+  const row = rows[i];
+  if (row.prefix >= 32) return;
+  const np = row.prefix + 1;
+  const half = blockSize(np);
+  rows.splice(i, 1,
+    { networkInt: row.networkInt,          prefix: np, depth: row.depth + 1 },
+    { networkInt: (row.networkInt + half) >>> 0, prefix: np, depth: row.depth + 1 }
+  );
+  render();
+  pushState();
+}
+
+function join(i) {
+  if (!canJoin(i)) return;
+  const a = rows[i];
+  rows.splice(i, 2, { networkInt: a.networkInt, prefix: a.prefix - 1, depth: Math.max(0, a.depth - 1) });
+  render();
+  pushState();
+}
+
+function reset() {
+  rows = [{ networkInt: rootNetwork, prefix: rootPrefix, depth: 0 }];
+  render();
+  pushState();
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+
+function render() {
+  const out = document.getElementById('divider-output');
+
+  if (rows.length === 0) {
+    out.innerHTML = `<div class="empty"><div class="empty-glyph">÷</div><div>Enter a network above to start splitting subnets</div></div>`;
+    return;
+  }
+
+  const rootCidr = `${intToIp(rootNetwork)}/${rootPrefix}`;
+  const totalCount = rows.length;
+
+  const tableRows = rows.map((row, i) => {
+    const bs    = blockSize(row.prefix);
+    const bcast = (row.networkInt + bs - 1) >>> 0;
+    const first = row.prefix >= 32 ? row.networkInt : (row.networkInt + 1) >>> 0;
+    const last  = row.prefix >= 32 ? row.networkInt
+                : row.prefix === 31 ? bcast
+                : (bcast - 1) >>> 0;
+    const range = row.prefix >= 32
+      ? intToIp(row.networkInt)
+      : `${intToIp(first)} – ${intToIp(last)}`;
+    const mask  = intToIp(cidrToMask(row.prefix));
+    const depth = Math.min(row.depth, 5);
+    const indent = row.depth > 0 ? `<span class="dn-indent" style="width:${row.depth * 14}px"></span>` : '';
+
+    return `<tr>
+      <td class="dn-net dn-d${depth}">${indent}${intToIp(row.networkInt)}/${row.prefix}</td>
+      <td class="dn-mask">${mask}</td>
+      <td class="dn-range">${range}</td>
+      <td class="dn-bc">${intToIp(bcast)}</td>
+      <td class="dn-hosts">${hostCount(row.prefix)}</td>
+      <td>
+        <div class="dn-actions">
+          <button class="div-btn" onclick="divide(${i})" ${row.prefix < 32 ? '' : 'disabled'} title="Split into two /${row.prefix + 1} subnets">÷ Divide</button>
+          ${canJoin(i) ? `<button class="join-btn" onclick="join(${i})" title="Merge with sibling into /${row.prefix - 1}">+ Join</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  out.innerHTML = `
+    <div class="divider-card">
+      <div class="divider-header-row">
+        <div>
+          <div class="section-title">Subnet Tree</div>
+          <div class="divider-meta">Root: <strong style="color:var(--text)">${rootCidr}</strong> &nbsp;·&nbsp; ${totalCount} subnet${totalCount !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="divider-actions">
+          <button class="btn-ghost" onclick="reset()">↺ Reset to ${rootCidr}</button>
+        </div>
+      </div>
+      <div class="divider-table-wrap">
+        <table class="divider-table">
+          <thead>
+            <tr>
+              <th>Network / CIDR</th>
+              <th>Netmask</th>
+              <th>Usable Range</th>
+              <th>Broadcast</th>
+              <th style="text-align:right">Hosts</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+      <div class="legend-bar">
+        <div class="legend-item"><span>÷ Divide</span> — split into two equal halves (+1 prefix)</div>
+        <div class="legend-item"><span>+ Join</span> — merge two siblings back to parent (-1 prefix)</div>
+      </div>
+    </div>`;
+}
+
+// ─── Input handling ───────────────────────────────────────────────────────────
+
+function parseAndInit() {
+  const ipStr  = document.getElementById('ip-input').value.trim();
+  const prefix = parseInt(document.getElementById('mask-select').value);
+  const hint   = document.getElementById('hint-line');
+  const ipEl   = document.getElementById('ip-input');
+  const ipInt  = ipToInt(ipStr);
+
+  if (!ipStr) {
+    ipEl.classList.remove('error');
+    hint.textContent = '→ Enter a network address to begin dividing';
+    hint.className = 'hint';
+    rows = []; rootNetwork = 0;
+    render();
+    return;
+  }
+
+  if (ipInt === null) {
+    ipEl.classList.add('error');
+    hint.textContent = '✗  Invalid IP address';
+    hint.className = 'hint';
+    rows = []; rootNetwork = 0;
+    render();
+    return;
+  }
+
+  ipEl.classList.remove('error');
+  const maskInt  = cidrToMask(prefix);
+  const network  = (ipInt & maskInt) >>> 0;
+  const newRoot  = network;
+
+  hint.textContent = `→  Root network: ${intToIp(network)}/${prefix}`;
+  hint.className = 'hint ok';
+
+  // Only reset tree if root changed
+  if (newRoot !== rootNetwork || prefix !== rootPrefix) {
+    rootNetwork = newRoot;
+    rootPrefix  = prefix;
+    rows = [{ networkInt: rootNetwork, prefix: rootPrefix, depth: 0 }];
+  }
+  render();
+  pushState();
+}
+
+document.getElementById('ip-input').addEventListener('input',  parseAndInit);
+document.getElementById('mask-select').addEventListener('change', parseAndInit);
+
+// ─── URL state ────────────────────────────────────────────────────────────────
+
+function pushState() {
+  const ip  = document.getElementById('ip-input').value.trim();
+  const pfx = document.getElementById('mask-select').value;
+  if (ipToInt(ip) !== null) {
+    history.replaceState(null, '', `${location.pathname}?ip=${encodeURIComponent(ip)}&prefix=${pfx}`);
+  }
+}
+
+(function loadFromUrl() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('ip')) {
+    document.getElementById('ip-input').value = p.get('ip');
+  }
+  if (p.get('prefix')) {
+    document.getElementById('mask-select').value = p.get('prefix');
+  }
+  parseAndInit();
+})();
+
+// ─── Theme toggle ─────────────────────────────────────────────────────────────
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('sm-theme', next);
+  updateThemeBtn();
+}
+
+function updateThemeBtn() {
+  const btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀ Light' : '☾ Dark';
+}
+
+updateThemeBtn();
+</script>
+</body>
+</html>
